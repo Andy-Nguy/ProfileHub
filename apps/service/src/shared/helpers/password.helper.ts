@@ -15,9 +15,6 @@ export async function hashPassword(password: string): Promise<string> {
  * bcrypt.compare performs constant-time comparison,
  * which mitigates timing attacks.
  */
-export async function verifyPassword(
-  password: string,
-  hash: string,
-): Promise<boolean> {
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }

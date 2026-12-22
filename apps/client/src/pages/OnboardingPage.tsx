@@ -3,18 +3,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { authAPI } from '../services/auth-login.service';
-import { profileAPI } from '../services/profile.service';
+import { AppRoutes } from '../consts/routes';
+import { useOnboarding } from '../hooks/useOnboarding';
+import { extractErrorMessage } from '../services/api.service';
 import { FloatingField } from '../components/shared/FloatingField';
 import { Button } from '../components/shared/Button';
 import { Logo } from '../components/shared/Logo';
 import { VisibilityTypeEnum } from '@profilehub/types';
 
 export const OnboardingPage: React.FC = () => {
-  const { user, authenticate } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const onboarding = useOnboarding();
   const [showOptional, setShowOptional] = useState(false);
   const { t } = useTranslation(['profile', 'common']);
 
@@ -28,35 +28,17 @@ export const OnboardingPage: React.FC = () => {
     visibility: VisibilityTypeEnum.PUBLIC,
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const errorMessage = onboarding.error
+    ? extractErrorMessage(onboarding.error, t('common:errorGeneric'))
+    : '';
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    setError('');
-
-    try {
-      await profileAPI.updateOnboarding(formData);
-
-      // Re-fetch the user profile to get updated needsOnboarding = false.
-      // Note: authAPI.getMe() returns { user, needsOnboarding, profileCompletion }
-      // — no accessToken. We read the current token from localStorage directly.
-      const meRes = await authAPI.getMe();
-      if (meRes?.user) {
-        const storedSession = JSON.parse(
-          window.localStorage.getItem('profilehub.auth') || '{}',
-        );
-        if (storedSession.accessToken) {
-          await authenticate(storedSession.accessToken, meRes.user);
-        }
-      }
-
-      navigate('/discovery');
-      // Refresh the page to update auth context needsOnboarding
-      window.location.reload();
-    } catch (err: any) {
-      setError(err.message || t('common:errorGeneric'));
-    } finally {
-      setIsLoading(false);
-    }
+    onboarding.mutate(formData, {
+      onSuccess: () => {
+        navigate(AppRoutes.DISCOVERY);
+      },
+    });
   };
 
   return (
@@ -71,21 +53,17 @@ export const OnboardingPage: React.FC = () => {
           <div className="flex justify-center mb-6">
             <Logo size="lg" to="/" />
           </div>
-          <span className="material-symbols-outlined text-primary text-6xl mb-4">
-            waving_hand
-          </span>
+          <span className="material-symbols-outlined text-primary text-6xl mb-4">waving_hand</span>
           <h1 className="font-display-md text-display-md text-on-surface font-bold mb-2">
             {t('profile:onboarding.title')}
           </h1>
-          <p className="text-on-surface-variant text-body-lg">
-            {t('profile:onboarding.subtitle')}
-          </p>
+          <p className="text-on-surface-variant text-body-lg">{t('profile:onboarding.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
-          {error && (
+          {errorMessage && (
             <div className="bg-error-container text-on-error-container p-4 rounded-xl text-sm">
-              {error}
+              {errorMessage}
             </div>
           )}
 
@@ -98,13 +76,20 @@ export const OnboardingPage: React.FC = () => {
               />
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Math.random()}` })}
+                onClick={() =>
+                  setFormData({
+                    ...formData,
+                    avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Math.random()}`,
+                  })
+                }
                 className="absolute bottom-0 right-0 bg-primary text-on-primary p-2 rounded-full shadow-lg hover:bg-primary/90 transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">refresh</span>
               </button>
             </div>
-            <p className="text-sm text-on-surface-variant mt-3">{t('profile:onboarding.avatarHint')}</p>
+            <p className="text-sm text-on-surface-variant mt-3">
+              {t('profile:onboarding.avatarHint')}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-6">
@@ -131,31 +116,41 @@ export const OnboardingPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, visibility: VisibilityTypeEnum.PUBLIC })}
-                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${formData.visibility === VisibilityTypeEnum.PUBLIC
+                  onClick={() =>
+                    setFormData({ ...formData, visibility: VisibilityTypeEnum.PUBLIC })
+                  }
+                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${
+                    formData.visibility === VisibilityTypeEnum.PUBLIC
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-outline-variant text-on-surface-variant hover:border-outline'
-                    }`}
+                  }`}
                 >
                   <span className="material-symbols-outlined">public</span>
                   <div className="text-left">
                     <div className="font-bold">{t('profile:onboarding.visibilityPublic')}</div>
-                    <div className="text-xs opacity-70">{t('profile:onboarding.visibilityPublicHint')}</div>
+                    <div className="text-xs opacity-70">
+                      {t('profile:onboarding.visibilityPublicHint')}
+                    </div>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, visibility: VisibilityTypeEnum.PRIVATE })}
-                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${formData.visibility === VisibilityTypeEnum.PRIVATE
+                  onClick={() =>
+                    setFormData({ ...formData, visibility: VisibilityTypeEnum.PRIVATE })
+                  }
+                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${
+                    formData.visibility === VisibilityTypeEnum.PRIVATE
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-outline-variant text-on-surface-variant hover:border-outline'
-                    }`}
+                  }`}
                 >
                   <span className="material-symbols-outlined">lock</span>
                   <div className="text-left">
                     <div className="font-bold">{t('profile:onboarding.visibilityPrivate')}</div>
-                    <div className="text-xs opacity-70">{t('profile:onboarding.visibilityPrivateHint')}</div>
+                    <div className="text-xs opacity-70">
+                      {t('profile:onboarding.visibilityPrivateHint')}
+                    </div>
                   </div>
                 </button>
               </div>
@@ -220,7 +215,7 @@ export const OnboardingPage: React.FC = () => {
           <Button
             type="submit"
             className="w-full justify-center bg-primary text-on-primary py-5 rounded-2xl text-lg font-bold shadow-xl hover:shadow-primary/30 hover:-translate-y-1 transition-all duration-300 gap-3 mt-8"
-            isLoading={isLoading}
+            isLoading={onboarding.isPending}
             loadingText={t('profile:onboarding.submittingButton')}
           >
             {t('profile:onboarding.submitButton')}

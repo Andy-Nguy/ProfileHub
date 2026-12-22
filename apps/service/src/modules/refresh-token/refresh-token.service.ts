@@ -6,12 +6,28 @@ import { ConfigService } from '@nestjs/config';
 import { RefreshTokenEntity } from '../../entities/refresh-token.entity';
 import { hashToken, verifyToken, generateJti } from '../../shared/helpers';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
+import { JwtSessionCacheService } from './jwt-session-cache.service';
+
+const ROTATION_GRACE_WINDOW_MS = 5_000;
+const MAX_LINEAGE_DEPTH = 10;
 
 interface TokenPair {
   accessToken: string;
   refreshToken: string;
   jti: string;
   skipCookie?: boolean;
+}
+
+type RotationOutcome =
+  | { status: 'rotated' | 'grace'; tokenPair: TokenPair }
+  | {
+      status: 'reuse_detected' | 'expired' | 'invalid' | 'not_found' | 'user_inactive';
+    };
+
+interface LineageRow {
+  jti: string;
+  user_id: string;
+  is_revoked: boolean;
 }
 
 @Injectable()
@@ -23,7 +39,8 @@ export class RefreshTokenService {
     private readonly refreshRepo: Repository<RefreshTokenEntity>,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
-  ) { }
+    private readonly jwtSessionCache: JwtSessionCacheService,
+  ) {}
 
   /**
    * Generate a new access + refresh token pair.
@@ -100,14 +117,17 @@ export class RefreshTokenService {
    * returns 401 cleanly — without triggering the nuclear "revoke all sessions".
    *
    * Security checks (in order):
-   * 1. Verify JWT signature with refresh secret
-   * 2. Acquire FOR UPDATE lock on user row (serializes concurrent refreshes)
+   * 1. Verify JWT signature with refresh secret (outside transaction)
+   * 2. Acquire FOR UPDATE lock on active, non-deleted user row
    * 3. Look up token record by JTI
-   * 4. Reject if token not found
-   * 5. If revoked → genuine reuse attempt → revoke ALL sessions
-   * 6. Reject if expired
-   * 7. Verify raw token against stored SHA-256 hash
-   * 8. Revoke old token + save new token atomically
+   * 4. Verify ownership (userId === payload.sub) and SHA-256 token hash BEFORE checking revocation
+   * 5. If revoked → allow idempotent grace refresh within 5s for live unexpired successor;
+   *    otherwise revoke ALL sessions and commit before throwing UnauthorizedException
+   * 6. If expired → revoke this token with reason 'expired' and commit before throwing
+   * 7. Revoke old token + save new token atomically
+   *
+   * NOTE: Error outcomes are RETURNED (never thrown) from the transaction callback so
+   * PostgreSQL commits reuse/expiry revocations before UnauthorizedException is raised.
    */
   async validateAndRotate(params: {
     rawToken: string;
@@ -124,52 +144,62 @@ export class RefreshTokenService {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    return this.refreshRepo.manager.transaction(async (manager) => {
-      // Step 2: Lock the user row.
-      const userResult = await manager.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
-        payload.sub,
-      ]);
+    const outcome = await this.refreshRepo.manager.transaction<RotationOutcome>(async (manager) => {
+      // Step 2: Lock active, non-deleted user row.
+      const userResult = await manager.query(
+        'SELECT id FROM users WHERE id = $1 AND is_active = true AND deleted_at IS NULL FOR UPDATE',
+        [payload.sub],
+      );
       if (userResult.length === 0) {
-        throw new UnauthorizedException('User not found');
+        return { status: 'user_inactive' };
       }
 
       // Step 3: Look up token record by JTI.
       const tokenRecord = await manager.findOne(RefreshTokenEntity, {
         where: { jti: payload.jti },
       });
-
-      // Step 4: Token not found in DB.
       if (!tokenRecord) {
-        throw new UnauthorizedException('Refresh token not found');
+        return { status: 'not_found' };
       }
 
-      // Step 5: Revoked token — distinguish rotation race from theft.
+      // Step 4: Verify ownership and raw token hash BEFORE checking revocation state.
+      if (
+        tokenRecord.userId !== payload.sub ||
+        !verifyToken(params.rawToken, tokenRecord.tokenHash)
+      ) {
+        return { status: 'invalid' };
+      }
+
+      // Step 5: Revoked token — distinguish short rotation grace window from theft.
       if (tokenRecord.isRevoked) {
-        let successorActive = false;
-        if (tokenRecord.replacedByJti) {
+        const withinGraceWindow =
+          Boolean(tokenRecord.replacedByJti) &&
+          tokenRecord.revokedAt != null &&
+          Date.now() - new Date(tokenRecord.revokedAt).getTime() <= ROTATION_GRACE_WINDOW_MS;
+
+        if (withinGraceWindow && tokenRecord.replacedByJti) {
           const successor = await manager.findOne(RefreshTokenEntity, {
             where: { jti: tokenRecord.replacedByJti, isRevoked: false },
           });
-          successorActive = !!successor;
-        }
 
-        // Same cookie presented again after rotation (reload / Strict Mode /
-        // overlapping refresh). Re-issue an access token for the live successor
-        // and do not rotate again or overwrite the cookie.
-        if (successorActive && tokenRecord.replacedByJti) {
-          this.logger.debug(
-            `Idempotent refresh after rotation for user ${tokenRecord.userId}`,
-          );
-          return {
-            accessToken: this.signAccessToken({
-              sub: payload.sub,
-              role: payload.role,
-              jti: tokenRecord.replacedByJti,
-            }),
-            refreshToken: '',
-            jti: tokenRecord.replacedByJti,
-            skipCookie: true,
-          };
+          if (successor && new Date(successor.expiresAt) > new Date()) {
+            this.logger.debug(
+              `Idempotent refresh within grace window for user ${tokenRecord.userId}`,
+            );
+            return {
+              status: 'grace',
+              tokenPair: {
+                accessToken: this.signAccessToken({
+                  sub: payload.sub,
+                  role: payload.role,
+                  jti: successor.jti,
+                }),
+                refreshToken: '',
+                jti: successor.jti,
+                skipCookie: true,
+              },
+            };
+          }
         }
 
         this.logger.warn(
@@ -184,32 +214,26 @@ export class RefreshTokenService {
             revokedReason: 'reuse_or_security',
           },
         );
-        throw new UnauthorizedException(
-          'Token reuse detected. All sessions invalidated.',
-        );
+        return { status: 'reuse_detected' };
       }
 
-      // Step 6: Expired token.
-      if (new Date() > tokenRecord.expiresAt) {
+      // Step 6: Expired token — commit revocation before throwing.
+      if (new Date() > new Date(tokenRecord.expiresAt)) {
         await manager.update(RefreshTokenEntity, tokenRecord.id, {
           isRevoked: true,
+          revokedAt: new Date(),
+          revokedReason: 'expired',
         });
-        throw new UnauthorizedException('Refresh token has expired');
+        return { status: 'expired' };
       }
 
-      // Step 7: Verify raw token against stored SHA-256 hash.
-      const isValid = verifyToken(params.rawToken, tokenRecord.tokenHash);
-      if (!isValid) {
-        throw new UnauthorizedException('Invalid refresh token');
-      }
-
-      // Step 8a: Generate new token pair.
+      // Step 7a: Generate new token pair.
       const tokenPair = await this.generateTokenPair(payload.sub, payload.role);
       const newTokenHash = hashToken(tokenPair.refreshToken);
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
 
-      // Step 8b: Revoke ONLY the presented token and record lineage.
+      // Step 7b: Revoke ONLY the presented token and record lineage.
       await manager.update(
         RefreshTokenEntity,
         { jti: payload.jti },
@@ -221,7 +245,7 @@ export class RefreshTokenService {
         },
       );
 
-      // Step 8c: Save the new token record.
+      // Step 7c: Save the new token record.
       const newRecord = manager.create(RefreshTokenEntity, {
         userId: payload.sub,
         jti: tokenPair.jti,
@@ -232,17 +256,34 @@ export class RefreshTokenService {
       });
       await manager.save(newRecord);
 
-      return tokenPair;
+      return { status: 'rotated', tokenPair };
     });
+
+    // Throw AFTER the transaction has committed so revocations persist in PostgreSQL.
+    switch (outcome.status) {
+      case 'rotated':
+      case 'grace':
+        return outcome.tokenPair;
+      case 'user_inactive':
+        this.jwtSessionCache.invalidateByUserId(payload.sub);
+        throw new UnauthorizedException('User account is inactive or not found');
+      case 'not_found':
+        throw new UnauthorizedException('Refresh token not found');
+      case 'invalid':
+        throw new UnauthorizedException('Invalid refresh token');
+      case 'reuse_detected':
+        this.jwtSessionCache.invalidateByUserId(payload.sub);
+        throw new UnauthorizedException('Token reuse detected. All sessions invalidated.');
+      case 'expired':
+        throw new UnauthorizedException('Refresh token has expired');
+    }
   }
 
   /**
    * Validate a refresh token (read-only — for logout only).
-   * Does NOT rotate — just finds the record by JTI after signature check.
+   * Resolves rotation lineage in a single cycle-guarded, depth-capped recursive CTE query.
    */
-  async findValidTokenRecord(
-    rawToken: string,
-  ): Promise<{ userId: string; jti: string }> {
+  async findValidTokenRecord(rawToken: string): Promise<{ userId: string; jti: string }> {
     let payload: JwtPayload;
     try {
       payload = this.jwtService.verify<JwtPayload>(rawToken, {
@@ -252,34 +293,36 @@ export class RefreshTokenService {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    const tokenRecord = await this.refreshRepo.findOne({
-      where: { jti: payload.jti },
-    });
+    const rows = await this.refreshRepo.query<LineageRow[]>(
+      `
+      WITH RECURSIVE lineage AS (
+        SELECT jti, user_id, is_revoked, replaced_by_jti, ARRAY[jti] AS path, 1 AS depth
+        FROM refresh_tokens
+        WHERE jti = $1 AND user_id = $2
+        UNION ALL
+        SELECT rt.jti, rt.user_id, rt.is_revoked, rt.replaced_by_jti, l.path || rt.jti, l.depth + 1
+        FROM refresh_tokens rt
+        INNER JOIN lineage l ON rt.jti = l.replaced_by_jti
+        WHERE l.is_revoked = true
+          AND l.replaced_by_jti IS NOT NULL
+          AND rt.user_id = l.user_id
+          AND NOT rt.jti = ANY(l.path)
+          AND l.depth < $3
+      )
+      SELECT jti, user_id, is_revoked
+      FROM lineage
+      ORDER BY depth DESC
+      LIMIT 1
+      `,
+      [payload.jti, payload.sub, MAX_LINEAGE_DEPTH],
+    );
 
-    if (!tokenRecord) {
+    const row = rows?.[0];
+    if (!row || row.is_revoked || row.user_id !== payload.sub) {
       throw new UnauthorizedException('Refresh token not found or already revoked');
     }
 
-    if (!tokenRecord.isRevoked) {
-      return { userId: payload.sub, jti: payload.jti };
-    }
-
-    let current = tokenRecord;
-    while (current.isRevoked && current.replacedByJti) {
-      const next = await this.refreshRepo.findOne({
-        where: { jti: current.replacedByJti },
-      });
-      if (!next) {
-        break;
-      }
-      current = next;
-    }
-
-    if (current.isRevoked) {
-      throw new UnauthorizedException('Refresh token not found or already revoked');
-    }
-
-    return { userId: payload.sub, jti: current.jti };
+    return { userId: payload.sub, jti: row.jti };
   }
 
   /**
@@ -294,6 +337,7 @@ export class RefreshTokenService {
         revokedReason: 'logout',
       },
     );
+    this.jwtSessionCache.invalidateByJti(jti);
   }
 
   /**
@@ -309,5 +353,6 @@ export class RefreshTokenService {
         revokedReason: 'reuse_or_security',
       },
     );
+    this.jwtSessionCache.invalidateByUserId(userId);
   }
 }

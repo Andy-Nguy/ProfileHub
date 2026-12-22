@@ -1,5 +1,8 @@
 import * as path from 'path';
 import * as tsConfigPaths from 'tsconfig-paths';
+import { Logger } from '@nestjs/common';
+
+const bootstrapLogger = new Logger('Bootstrap');
 
 // Register path mappings at runtime so Node.js can resolve them
 const isCompiled = __dirname.includes(path.join('dist', 'apps', 'service'));
@@ -9,8 +12,6 @@ if (isCompiled) {
     baseUrl: distRoot,
     paths: {
       '@profilehub/types': ['libs/shared/types/types'],
-      '@profilehub/data-access': ['libs/shared/data-access/src/index'],
-      '@profilehub/ui': ['libs/shared/ui/src/index'],
     },
   });
 } else {
@@ -20,20 +21,32 @@ if (isCompiled) {
       baseUrl: path.resolve(__dirname, '../../..'),
       paths: tsconfigBase.compilerOptions.paths,
     });
-  } catch (e) {
-    // Silent catch
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    bootstrapLogger.warn(`Failed to register tsconfig path aliases: ${message}`);
   }
 }
 
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  // ── Trust Proxy ─────────────────────────────────────────────────────
+  if (isProduction) {
+    app.set('trust proxy', 1);
+  }
+
+  // ── Security Headers ────────────────────────────────────────────────
+  app.use(helmet());
 
   // ── Global Prefix ───────────────────────────────────────────────────
   app.setGlobalPrefix('api');
@@ -43,46 +56,44 @@ async function bootstrap() {
   app.use(cookieParser());
 
   // ── CORS ────────────────────────────────────────────────────────────
-  const allowedOrigins = process.env.CORS_ORIGINS?.split(',') ?? [
-    'http://localhost:5173',
-  ];
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: allowedOrigins,
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
     credentials: true, // Required for cookies to be sent cross-origin
   });
 
-  // ── Global Validation Pipe ──────────────────────────────────────────
-  // Automatically validates and transforms incoming DTOs
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,       // Strip unknown properties
-      forbidNonWhitelisted: true, // Reject requests with unknown properties
-      transform: true,       // Auto-transform payloads to DTO instances
-    }),
-  );
+  // ── Swagger Configuration (non-production only) ─────────────────────
+  if (!isProduction) {
+    const config = new DocumentBuilder()
+      .setTitle('ProfileHub API')
+      .setDescription('The official API documentation for ProfileHub service.')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .addCookieAuth('refresh_token')
+      .build();
 
-  // ── Swagger Configuration ───────────────────────────────────────────
-  const config = new DocumentBuilder()
-    .setTitle('ProfileHub API')
-    .setDescription('The official API documentation for ProfileHub service.')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .addCookieAuth('refresh_token')
-    .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+      customSiteTitle: 'ProfileHub API Docs',
+    });
+  }
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-    customSiteTitle: 'ProfileHub API Docs',
-  });
+  // ── Graceful Shutdown ───────────────────────────────────────────────
+  app.enableShutdownHooks();
 
   // ── Start Server ────────────────────────────────────────────────────
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
-  console.log(`🚀 ProfileHub service running on http://localhost:${port}/api`);
-  console.log(`📝 Swagger documentation available at http://localhost:${port}/api/docs`);
+  bootstrapLogger.log(`ProfileHub service running on http://localhost:${port}/api`);
+  if (!isProduction) {
+    bootstrapLogger.log(`Swagger documentation available at http://localhost:${port}/api/docs`);
+  }
 }
 
 bootstrap();

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useRegister, useVerifyEmail } from '../hooks/useApi';
+import { extractErrorMessage } from '../services/api.service';
+import { AppRoutes } from '../consts/routes';
 import { Button } from '../components/shared/Button';
 import { LanguageSwitcher } from '../components/shared/LanguageSwitcher';
 import { Logo, LogoIcon } from '../components/shared/Logo';
@@ -17,11 +19,21 @@ export const RegisterPage: React.FC = () => {
   const [isOtpStep, setIsOtpStep] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const redirectTimerRef = useRef<number | null>(null);
 
   const navigate = useNavigate();
   const registerMutation = useRegister();
   const verifyEmailMutation = useVerifyEmail();
   const { t } = useTranslation(['auth', 'common']);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,8 +50,8 @@ export const RegisterPage: React.FC = () => {
             data?.message || 'Registration successful. Enter the code sent to your email.',
           );
         },
-        onError: (err: any) => {
-          setError(err.message || t('common:errorGeneric'));
+        onError: (err: unknown) => {
+          setError(extractErrorMessage(err, t('common:errorGeneric')));
         },
       },
     );
@@ -57,12 +69,15 @@ export const RegisterPage: React.FC = () => {
           setSuccessMessage(
             data?.message || 'Email verified successfully. Redirecting to sign in...',
           );
-          window.setTimeout(() => {
-            navigate('/login');
+          if (redirectTimerRef.current !== null) {
+            window.clearTimeout(redirectTimerRef.current);
+          }
+          redirectTimerRef.current = window.setTimeout(() => {
+            navigate(AppRoutes.LOGIN);
           }, 1500);
         },
-        onError: (err: any) => {
-          setError(err.message || t('common:errorGeneric'));
+        onError: (err: unknown) => {
+          setError(extractErrorMessage(err, t('common:errorGeneric')));
         },
       },
     );
@@ -308,7 +323,7 @@ export const RegisterPage: React.FC = () => {
             {/* Login Link */}
             <p className="text-center font-body-lg text-body-lg text-on-surface-variant mt-8">
               {t('auth:register.alreadyHaveAccount')}{' '}
-              <Link className="text-primary hover:underline font-bold" to="/login">
+              <Link className="text-primary hover:underline font-bold" to={AppRoutes.LOGIN}>
                 {t('auth:register.signIn')}
               </Link>
             </p>

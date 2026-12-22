@@ -1,19 +1,18 @@
-import {
-  IsEmail,
-  IsString,
-  MinLength,
-  MaxLength,
-  Matches,
-} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IRegisterDto } from '@profilehub/types';
+import { normalizeEmail, trimString } from '../../../shared/helpers';
 
-export class RegisterDto {
+export class RegisterDto implements IRegisterDto {
   @ApiProperty({ example: 'john@example.com' })
+  @Transform(normalizeEmail)
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @MaxLength(320)
   email: string;
 
   @ApiProperty({ example: 'john_doe' })
+  @Transform(trimString)
   @IsString()
   @MinLength(3)
   @MaxLength(50)
@@ -29,6 +28,8 @@ export class RegisterDto {
   @Matches(/(?=.*[a-z])/, { message: 'Password must contain at least one lowercase letter' })
   @Matches(/(?=.*[A-Z])/, { message: 'Password must contain at least one uppercase letter' })
   @Matches(/(?=.*\d)/, { message: 'Password must contain at least one number' })
-  @Matches(/(?=.*[!@#$%^&*])/, { message: 'Password must contain at least one special character (!@#$%^&*)' })
+  @Matches(/(?=.*[!@#$%^&*])/, {
+    message: 'Password must contain at least one special character (!@#$%^&*)',
+  })
   password: string;
 }

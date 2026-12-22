@@ -1,27 +1,39 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ICreateEducationDto, IEducation, isValidDateRange } from '@profilehub/types';
 import { BaseDialog } from './BaseDialog';
 import { FloatingField, FloatingTextarea } from '../../shared/FloatingField';
 import { Button } from '../../shared/Button';
-import { profileAPI } from '../../../services/profile.service';
-import { apiClient } from '../../../services/api.service';
-import { IEducation } from '@profilehub/types';
-import { educationAPI, IEducationSearchResult } from '../../../services/education.service';
+import { ConfirmDialog } from '../../shared/ConfirmDialog';
+import { OrganizationField, AutocompleteEntity } from '../OrganizationField';
+import { toDateInputValue } from '../../../utils/date';
 
-interface Props {
+interface EducationDialogProps {
   isOpen: boolean;
   onClose: () => void;
   educationId?: string | null;
   initialData?: IEducation;
-  onSuccess: () => void;
+  onSubmit: (payload: ICreateEducationDto, newLogoFile?: File) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
+  isSubmitting: boolean;
 }
 
-function toDateInputValue(value: string | Date | null | undefined) {
-  if (!value) return '';
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  return value.split('T')[0];
+interface FormErrors {
+  institution?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
-export const EducationDialog: React.FC<Props> = ({ isOpen, onClose, educationId, initialData, onSuccess }) => {
+export const EducationDialog: React.FC<EducationDialogProps> = ({
+  isOpen,
+  onClose,
+  educationId,
+  initialData,
+  onSubmit,
+  onDelete,
+  isSubmitting,
+}) => {
+  const { t } = useTranslation(['profile', 'common']);
   const [formData, setFormData] = useState({
     institution: '',
     degree: '',
@@ -31,290 +43,286 @@ export const EducationDialog: React.FC<Props> = ({ isOpen, onClose, educationId,
     isCurrent: false,
     description: '',
   });
-  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  // Institution Autocomplete & Logo States – mirrors ExperienceDialog's company autocomplete
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<IEducationSearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedInstitution, setSelectedInstitution] = useState<IEducationSearchResult | null>(null);
-
+  const [selectedInstitution, setSelectedInstitution] = useState<AutocompleteEntity | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [newInstitutionLogo, setNewInstitutionLogo] = useState<File | null>(null);
-  const [newInstitutionLogoPreview, setNewInstitutionLogoPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          institution: initialData.institution || '',
-          degree: initialData.degree || '',
-          fieldOfStudy: initialData.fieldOfStudy || '',
-          startDate: toDateInputValue(initialData.startDate),
-          endDate: toDateInputValue(initialData.endDate),
-          isCurrent: initialData.isCurrent || false,
-          description: initialData.description || '',
-        });
-        setSearchQuery(initialData.institution || '');
-        if (initialData.institutionLogoUrl) {
-          setSelectedInstitution({
-            institution: initialData.institution,
-            institutionLogoUrl: initialData.institutionLogoUrl,
-          });
-        } else {
-          setSelectedInstitution(null);
-        }
-      } else {
-        setFormData({
-          institution: '', degree: '', fieldOfStudy: '',
-          startDate: '', endDate: '', isCurrent: false, description: '',
-        });
-        setSearchQuery('');
-        setSelectedInstitution(null);
-        setIsCreatingNew(false);
-        setNewInstitutionLogo(null);
-        setNewInstitutionLogoPreview(null);
-      }
-    }
-  }, [isOpen, initialData]);
-
-  // Handle Logo Preview
-  useEffect(() => {
-    if (newInstitutionLogo) {
-      const objectUrl = URL.createObjectURL(newInstitutionLogo);
-      setNewInstitutionLogoPreview(objectUrl);
-      return () => URL.revokeObjectURL(objectUrl);
-    } else {
-      setNewInstitutionLogoPreview(null);
-    }
-  }, [newInstitutionLogo]);
-
-  // Debounced Search – mirrors ExperienceDialog
-  useEffect(() => {
-    if (!showDropdown || !searchQuery.trim() || selectedInstitution?.institution === searchQuery.trim()) {
-      setSearchResults([]);
-      setIsSearching(false);
+    if (!isOpen) {
+      setConfirmDeleteOpen(false);
       return;
     }
 
-    setIsSearching(true);
-    const delayDebounceFn = setTimeout(async () => {
-      try {
-        const results = await educationAPI.searchEducation(searchQuery.trim());
-        setSearchResults(results);
-      } catch (err) {
-        console.error('Failed to search institutions', err);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300);
-
-    return () => clearTimeout(delayDebounceFn);
-  }, [searchQuery, showDropdown, selectedInstitution]);
-
-  const handleInstitutionSelect = (inst: IEducationSearchResult) => {
-    setSelectedInstitution(inst);
-    setSearchQuery(inst.institution);
-    setFormData(prev => ({ ...prev, institution: inst.institution }));
-    setShowDropdown(false);
+    setErrors({});
     setIsCreatingNew(false);
-  };
+    setNewInstitutionLogo(null);
 
-  const handleInstitutionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setSearchQuery(val);
-    setFormData(prev => ({ ...prev, institution: val }));
-    setSelectedInstitution(null);
-    setShowDropdown(true);
-    if (!val) {
-      setIsCreatingNew(false);
+    if (initialData) {
+      setFormData({
+        institution: initialData.institution || '',
+        degree: initialData.degree || '',
+        fieldOfStudy: initialData.fieldOfStudy || '',
+        startDate: toDateInputValue(initialData.startDate),
+        endDate: toDateInputValue(initialData.endDate),
+        isCurrent: initialData.isCurrent || false,
+        description: initialData.description || '',
+      });
+      setSelectedInstitution(
+        initialData.institution
+          ? {
+              name: initialData.institution,
+              logoUrl: initialData.institutionLogoUrl,
+            }
+          : null,
+      );
+    } else {
+      setFormData({
+        institution: '',
+        degree: '',
+        fieldOfStudy: '',
+        startDate: '',
+        endDate: '',
+        isCurrent: false,
+        description: '',
+      });
+      setSelectedInstitution(null);
     }
+  }, [isOpen, initialData]);
+
+  const validate = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (!formData.institution.trim()) {
+      nextErrors.institution = t('dialogs.education.errors.institutionRequired');
+    }
+    if (!formData.startDate || Number.isNaN(Date.parse(formData.startDate))) {
+      nextErrors.startDate = t('dialogs.education.errors.startDateRequired');
+    } else if (
+      !isValidDateRange(
+        formData.startDate,
+        formData.isCurrent ? null : formData.endDate,
+        formData.isCurrent,
+      )
+    ) {
+      nextErrors.endDate = t('dialogs.education.errors.invalidDateRange');
+    }
+    return nextErrors;
   };
 
   const handleSave = async () => {
-    setLoading(true);
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    const trimmedInstitution = formData.institution.trim();
+    const trimmedDegree = formData.degree.trim();
+    const trimmedFieldOfStudy = formData.fieldOfStudy.trim();
+    const trimmedDescription = formData.description.trim();
+
+    const payload: ICreateEducationDto = {
+      institution: trimmedInstitution,
+      degree: trimmedDegree || null,
+      fieldOfStudy: trimmedFieldOfStudy || null,
+      institutionLogoUrl: selectedInstitution?.logoUrl || null,
+      startDate: new Date(formData.startDate).toISOString(),
+      endDate:
+        !formData.isCurrent && formData.endDate ? new Date(formData.endDate).toISOString() : null,
+      isCurrent: formData.isCurrent,
+      description: trimmedDescription || null,
+    };
+
+    const logoToUpload = isCreatingNew && newInstitutionLogo ? newInstitutionLogo : undefined;
+
     try {
-      // If user selected an existing institution with a logo, use it directly
-      // If user is creating new with a file upload, upload first
-      let institutionLogoUrl: string | null = selectedInstitution?.institutionLogoUrl || null;
-
-      if (isCreatingNew && newInstitutionLogo && searchQuery.trim()) {
-        const uploadForm = new FormData();
-        uploadForm.append('file', newInstitutionLogo);
-        const res = await apiClient.post<{ institutionLogoUrl: string }>(
-          `/storage/institution-logo?institutionName=${encodeURIComponent(searchQuery.trim())}`,
-          uploadForm,
-        );
-        institutionLogoUrl = res.data.institutionLogoUrl;
-      }
-
-      const payload = {
-        ...formData,
-        institution: searchQuery.trim(),
-        institutionLogoUrl,
-        startDate: new Date(formData.startDate),
-        endDate: !formData.isCurrent && formData.endDate ? new Date(formData.endDate) : null,
-      };
-
-      if (educationId) {
-        await apiClient.put(`/profiles/me/educations/${educationId}`, payload);
-      } else {
-        await profileAPI.addEducation(payload);
-      }
-      onSuccess();
+      await onSubmit(payload, logoToUpload);
       onClose();
-    } catch (e) {
-      // Errors are handled by apiClient interceptors / profileAPI
-    } finally {
-      setLoading(false);
+    } catch {
+      // Error feedback is handled by the mutation hook; keep dialog open.
     }
   };
 
-  const handleDelete = async () => {
-    if (!educationId) return;
-    if (!window.confirm('Are you sure you want to delete this education?')) return;
-
-    setLoading(true);
+  const handleConfirmDelete = async () => {
+    if (!educationId || !onDelete) return;
     try {
-      await apiClient.delete(`/profiles/me/educations/${educationId}`);
-      onSuccess();
+      await onDelete(educationId);
+      setConfirmDeleteOpen(false);
       onClose();
-    } catch (e) {
-      // Error handled
-    } finally {
-      setLoading(false);
+    } catch {
+      setConfirmDeleteOpen(false);
     }
   };
 
   return (
-    <BaseDialog isOpen={isOpen} onClose={onClose} title={educationId ? 'Edit Education' : 'Add Education'}>
-      <div className="space-y-4">
-
-        {/* ── Institution Autocomplete Field ───────────────────────────────
-            Mirrors ExperienceDialog's company autocomplete exactly */}
-        <div className="relative">
-          <div className="flex gap-2 items-center">
-            {(selectedInstitution?.institutionLogoUrl || newInstitutionLogoPreview) && (
-              <img
-                src={selectedInstitution?.institutionLogoUrl || newInstitutionLogoPreview!}
-                alt="Institution Logo"
-                className="w-12 h-12 rounded bg-white border border-outline-variant object-contain p-1"
-              />
+    <>
+      <BaseDialog
+        isOpen={isOpen}
+        onClose={onClose}
+        title={educationId ? t('dialogs.education.editTitle') : t('dialogs.education.addTitle')}
+      >
+        <div className="space-y-4">
+          <div>
+            <OrganizationField
+              id="edu-institution"
+              kind="institution"
+              label={t('dialogs.education.institution')}
+              entityTypeLabel={t('dialogs.education.entityInstitution')}
+              value={formData.institution}
+              selectedEntity={selectedInstitution}
+              onSelectEntity={(entity) => {
+                setSelectedInstitution(entity);
+                setFormData((prev) => ({ ...prev, institution: entity.name }));
+                setErrors((prev) => ({ ...prev, institution: undefined }));
+                setIsCreatingNew(false);
+              }}
+              onChangeText={(val) => {
+                setFormData((prev) => ({ ...prev, institution: val }));
+                setSelectedInstitution(null);
+                setErrors((prev) => ({ ...prev, institution: undefined }));
+                if (!val) {
+                  setIsCreatingNew(false);
+                }
+              }}
+              isCreatingNew={isCreatingNew}
+              onToggleCreatingNew={setIsCreatingNew}
+              newLogoFile={newInstitutionLogo}
+              onChangeNewLogoFile={setNewInstitutionLogo}
+            />
+            {errors.institution && (
+              <p className="text-xs text-error mt-1" role="alert">
+                {errors.institution}
+              </p>
             )}
-            <div className="flex-1 relative">
-              <FloatingField
-                id="institution"
-                label="School / Institution *"
-                value={searchQuery}
-                onChange={handleInstitutionChange}
-                onFocus={() => setShowDropdown(true)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+          </div>
+
+          <FloatingField
+            id="edu-degree"
+            label={t('dialogs.education.degree')}
+            value={formData.degree}
+            onChange={(e) => setFormData({ ...formData, degree: e.target.value })}
+          />
+          <FloatingField
+            id="edu-fieldOfStudy"
+            label={t('dialogs.education.fieldOfStudy')}
+            value={formData.fieldOfStudy}
+            onChange={(e) => setFormData({ ...formData, fieldOfStudy: e.target.value })}
+          />
+
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label
+                htmlFor="edu-start-date"
+                className="text-sm font-medium text-on-surface-variant block mb-1"
+              >
+                {t('dialogs.education.startDate')}
+              </label>
+              <input
+                id="edu-start-date"
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => {
+                  setFormData({ ...formData, startDate: e.target.value });
+                  setErrors((prev) => ({ ...prev, startDate: undefined, endDate: undefined }));
+                }}
+                className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none"
               />
-              {showDropdown && searchQuery.trim() && (
-                <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-surface-container-highest border border-outline-variant rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                  {isSearching ? (
-                    <div className="p-3 text-sm text-on-surface-variant">Searching...</div>
-                  ) : searchResults.length > 0 ? (
-                    <>
-                      {searchResults.map((inst, idx) => (
-                        <button
-                          key={`${inst.institution}-${idx}`}
-                          type="button"
-                          className="w-full text-left p-3 hover:bg-surface-variant flex items-center gap-3 transition-colors border-b border-outline-variant/30 last:border-0"
-                          onClick={() => handleInstitutionSelect(inst)}
-                        >
-                          {inst.institutionLogoUrl ? (
-                            <img src={inst.institutionLogoUrl} alt={inst.institution} className="w-8 h-8 rounded object-contain bg-white p-0.5" />
-                          ) : (
-                            <div className="w-8 h-8 rounded bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-                              {inst.institution.charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div>
-                            <div className="font-medium text-on-surface text-sm">{inst.institution}</div>
-                          </div>
-                        </button>
-                      ))}
-                      <div className="p-2 border-t border-outline-variant/50">
-                        <button
-                          type="button"
-                          onMouseDown={(e) => { e.preventDefault(); setShowDropdown(false); setIsCreatingNew(true); }}
-                          className="w-full text-left p-2 text-sm text-primary font-medium hover:bg-primary/10 rounded"
-                        >
-                          + Create "{searchQuery}"
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="p-2">
-                      <div className="p-2 text-sm text-on-surface-variant">No existing institutions found.</div>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => { e.preventDefault(); setShowDropdown(false); setIsCreatingNew(true); }}
-                        className="w-full text-left p-2 text-sm text-primary font-medium hover:bg-primary/10 rounded mt-1"
-                      >
-                        + Create "{searchQuery}"
-                      </button>
-                    </div>
-                  )}
-                </div>
+              {errors.startDate && (
+                <p className="text-xs text-error mt-1" role="alert">
+                  {errors.startDate}
+                </p>
+              )}
+            </div>
+            <div className="flex-1">
+              <label
+                htmlFor="edu-end-date"
+                className="text-sm font-medium text-on-surface-variant block mb-1"
+              >
+                {t('dialogs.education.endDate')}
+              </label>
+              <input
+                id="edu-end-date"
+                type="date"
+                value={formData.endDate}
+                onChange={(e) => {
+                  setFormData({ ...formData, endDate: e.target.value });
+                  setErrors((prev) => ({ ...prev, endDate: undefined }));
+                }}
+                disabled={formData.isCurrent}
+                className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none disabled:opacity-50"
+              />
+              {errors.endDate && (
+                <p className="text-xs text-error mt-1" role="alert">
+                  {errors.endDate}
+                </p>
               )}
             </div>
           </div>
 
-          {/* New Institution Inline Fields – mirrors ExperienceDialog's "Create New Company" panel */}
-          {isCreatingNew && !selectedInstitution && (
-            <div className="mt-3 p-4 bg-surface-container-low border border-outline-variant rounded-lg space-y-3">
-              <div className="text-sm font-semibold text-on-surface">Create New Institution</div>
-              <div>
-                <label className="text-sm font-medium text-on-surface-variant block mb-1">School Logo (Optional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={e => {
-                    if (e.target.files && e.target.files[0]) {
-                      setNewInstitutionLogo(e.target.files[0]);
-                    }
-                  }}
-                  className="w-full text-sm text-on-surface-variant file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                />
-              </div>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input
+              type="checkbox"
+              checked={formData.isCurrent}
+              onChange={(e) => {
+                setFormData({ ...formData, isCurrent: e.target.checked });
+                if (e.target.checked) {
+                  setErrors((prev) => ({ ...prev, endDate: undefined }));
+                }
+              }}
+              className="w-5 h-5 rounded border-outline text-primary focus:ring-primary"
+            />
+            <span className="text-on-surface text-sm">{t('dialogs.education.currentStudy')}</span>
+          </label>
+
+          <FloatingTextarea
+            id="edu-description"
+            label={t('dialogs.education.description')}
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            rows={4}
+          />
+
+          <div className="flex justify-between pt-4 border-t border-outline-variant mt-4">
+            {educationId && onDelete ? (
+              <Button
+                type="button"
+                className="text-error border border-error hover:bg-error/10 font-label-lg text-label-lg py-2.5 px-6 rounded-full transition-colors"
+                onClick={() => setConfirmDeleteOpen(true)}
+                disabled={isSubmitting}
+              >
+                {t('common:delete')}
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors"
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
+                {t('common:cancel')}
+              </Button>
+              <Button type="button" onClick={() => void handleSave()} isLoading={isSubmitting}>
+                {t('common:save')}
+              </Button>
             </div>
-          )}
-        </div>
-
-        <FloatingField id="degree" label="Degree (e.g. Bachelor's)" value={formData.degree} onChange={e => setFormData({ ...formData, degree: e.target.value })} />
-        <FloatingField id="fieldOfStudy" label="Field of Study" value={formData.fieldOfStudy} onChange={e => setFormData({ ...formData, fieldOfStudy: e.target.value })} />
-
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <label className="text-sm font-medium text-on-surface-variant block mb-1">Start Date *</label>
-            <input type="date" value={formData.startDate} onChange={e => setFormData({ ...formData, startDate: e.target.value })} className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none" />
-          </div>
-          <div className="flex-1">
-            <label className="text-sm font-medium text-on-surface-variant block mb-1">End Date</label>
-            <input type="date" value={formData.endDate} onChange={e => setFormData({ ...formData, endDate: e.target.value })} disabled={formData.isCurrent} className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none disabled:opacity-50" />
           </div>
         </div>
+      </BaseDialog>
 
-        <label className="flex items-center gap-2 cursor-pointer pt-2">
-          <input type="checkbox" checked={formData.isCurrent} onChange={e => setFormData({ ...formData, isCurrent: e.target.checked })} className="w-5 h-5 rounded border-outline text-primary focus:ring-primary" />
-          <span className="text-on-surface text-sm">I am currently studying here</span>
-        </label>
-
-        <FloatingTextarea id="description" label="Description / Activities" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} rows={4} />
-
-        <div className="flex justify-between pt-4 border-t border-outline-variant mt-4">
-          {educationId ? (
-            <Button className="text-error border border-error hover:bg-error/10 font-label-lg text-label-lg py-2.5 px-6 rounded-full transition-colors" onClick={handleDelete} isLoading={loading}>Delete</Button>
-          ) : <div></div>}
-          <div className="flex gap-3">
-            <Button className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors" onClick={onClose} disabled={loading}>Cancel</Button>
-            <Button onClick={handleSave} isLoading={loading}>Save</Button>
-          </div>
-        </div>
-      </div>
-    </BaseDialog>
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title={t('dialogs.education.deleteTitle')}
+        description={t('dialogs.education.confirmDelete')}
+        variant="danger"
+        isLoading={isSubmitting}
+      />
+    </>
   );
 };

@@ -7,14 +7,11 @@ import { ProfileModule } from '../profile/profile.module';
 
 @Module({
   imports: [
-    ConfigModule,   // provides ConfigService for SupabaseClientProvider
-    ProfileModule,  // provides ProfileRepository (already exported by ProfileModule)
+    ConfigModule, // provides ConfigService for SupabaseClientProvider
+    ProfileModule, // provides ProfileService (already exported by ProfileModule)
   ],
   controllers: [StorageController],
-  providers: [
-    SupabaseClientProvider,
-    StorageService,
-  ],
+  providers: [SupabaseClientProvider, StorageService],
   exports: [StorageService],
 })
 export class StorageModule {}

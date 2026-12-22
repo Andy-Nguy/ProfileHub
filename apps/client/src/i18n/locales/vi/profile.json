@@ -39,7 +39,37 @@
     "completeProfileCta": "Hoàn thiện hồ sơ →",
     "experience": "Kinh nghiệm",
     "education": "Học vấn",
-    "backToDiscovery": "Quay lại Khám phá"
+    "backToDiscovery": "Quay lại Khám phá",
+    "linkCopied": "Đã sao chép liên kết hồ sơ vào bộ nhớ tạm!",
+    "copyLinkFailed": "Không thể sao chép liên kết hồ sơ",
+    "present": "Hiện tại",
+    "inFieldOfStudy": "chuyên ngành {{field}}",
+    "editAbout": "Chỉnh sửa giới thiệu",
+    "errorTitle": "Không thể tải hồ sơ",
+    "errorMessage": "Đã xảy ra lỗi khi tải hồ sơ này. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "endorse": "Tín nhiệm",
+    "endorseComingSoon": "Tính năng tín nhiệm sắp ra mắt",
+    "message": "Nhắn tin",
+    "connectionsCount": "{{count}}+ kết nối",
+    "editPhotoAria": "Chỉnh sửa ảnh đại diện",
+    "editPhotoBadge": "SỬA",
+    "coverAlt": "Ảnh bìa"
+  },
+  "timeline": {
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn",
+    "empty": "Chưa thêm {{section}} nào",
+    "addItem": "+ Thêm {{section}}",
+    "editItemAria": "Chỉnh sửa {{title}}",
+    "addItemAria": "Thêm mục {{section}} mới"
+  },
+  "social": {
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "twitter": "Twitter",
+    "dribbble": "Dribbble",
+    "personal": "Trang web"
   },
   "footer": {
     "privacyPolicy": "Chính sách bảo mật",
@@ -69,6 +99,116 @@
     "loading": "Đang tải hồ sơ...",
     "errorLoading": "Lỗi khi tải hồ sơ",
     "endorsements": "tín nhiệm",
-    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn."
+    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn.",
+    "pageOf": "Trang {{page}} / {{total}}"
+  },
+  "dialogs": {
+    "organization": {
+      "searching": "Đang tìm kiếm...",
+      "searchError": "Không thể tìm kiếm {{entity}}. Vui lòng thử lại.",
+      "createItem": "+ Tạo mới \"{{name}}\"",
+      "noResults": "Không tìm thấy {{entity}} nào có sẵn.",
+      "createNewTitle": "Tạo mới {{entity}}",
+      "logoLabel": "Logo {{entity}} (Tùy chọn)",
+      "logoAlt": "Logo {{entity}}"
+    },
+    "basicInfo": {
+      "title": "Chỉnh sửa Thông tin cơ bản",
+      "displayName": "Tên hiển thị *",
+      "headline": "Tiêu đề chuyên môn *",
+      "location": "Địa điểm",
+      "bio": "Giới thiệu bản thân / Tiểu sử",
+      "errors": {
+        "displayNameRequired": "Vui lòng nhập tên hiển thị",
+        "headlineRequired": "Vui lòng nhập tiêu đề chuyên môn"
+      }
+    },
+    "about": {
+      "title": "Chỉnh sửa Giới thiệu",
+      "bioLabel": "Tóm tắt tiểu sử"
+    },
+    "skills": {
+      "title": "Chỉnh sửa Kỹ năng",
+      "inputLabel": "Nhập kỹ năng và nhấn Enter",
+      "addAriaLabel": "Thêm kỹ năng",
+      "categoryLabel": "Danh mục",
+      "filterLabel": "Bộ lọc",
+      "filterAll": "Tất cả ({{count}})",
+      "emptyAll": "Chưa có kỹ năng nào. Hãy thêm kỹ năng đầu tiên ở trên!",
+      "emptyCategory": "Không có kỹ năng nào trong danh mục này."
+    },
+    "experience": {
+      "addTitle": "Thêm Kinh nghiệm",
+      "editTitle": "Chỉnh sửa Kinh nghiệm",
+      "jobTitle": "Chức danh công việc *",
+      "companyName": "Tên công ty *",
+      "entityCompany": "Công ty",
+      "companyDomain": "Tên miền công ty (ví dụ: google.com)",
+      "location": "Địa điểm",
+      "employmentType": "Hình thức làm việc",
+      "employmentTypes": {
+        "fullTime": "Toàn thời gian",
+        "partTime": "Bán thời gian",
+        "contract": "Hợp đồng",
+        "internship": "Thực tập",
+        "freelance": "Tự do (Freelance)",
+        "volunteer": "Tình nguyện"
+      },
+      "startDate": "Ngày bắt đầu *",
+      "endDate": "Ngày kết thúc",
+      "currentRole": "Tôi hiện đang làm việc tại đây",
+      "description": "Mô tả công việc",
+      "deleteTitle": "Xóa Kinh nghiệm",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa kinh nghiệm này không?",
+      "errors": {
+        "titleRequired": "Vui lòng nhập chức danh công việc",
+        "companyRequired": "Vui lòng nhập tên công ty",
+        "startDateRequired": "Vui lòng chọn ngày bắt đầu",
+        "invalidDateRange": "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu"
+      }
+    },
+    "education": {
+      "addTitle": "Thêm Học vấn",
+      "editTitle": "Chỉnh sửa Học vấn",
+      "institution": "Trường / Cơ sở đào tạo *",
+      "entityInstitution": "Cơ sở đào tạo",
+      "degree": "Bằng cấp (ví dụ: Cử nhân)",
+      "fieldOfStudy": "Chuyên ngành",
+      "startDate": "Ngày bắt đầu *",
+      "endDate": "Ngày kết thúc",
+      "currentStudy": "Tôi hiện đang theo học tại đây",
+      "description": "Mô tả / Hoạt động ngoại khóa",
+      "deleteTitle": "Xóa Học vấn",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa thông tin học vấn này không?",
+      "errors": {
+        "institutionRequired": "Vui lòng nhập tên trường / cơ sở đào tạo",
+        "startDateRequired": "Vui lòng chọn ngày bắt đầu",
+        "invalidDateRange": "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu"
+      }
+    },
+    "avatar": {
+      "ariaLabel": "Chỉnh sửa Ảnh đại diện",
+      "titleView": "Ảnh đại diện",
+      "titleCrop": "Cắt & Điều chỉnh Ảnh",
+      "subtitleView": "Xem hoặc cập nhật ảnh hiện tại của bạn",
+      "subtitleCrop": "Kéo ảnh để cắt hoặc xoay",
+      "currentPhotoAlt": "Ảnh hồ sơ hiện tại",
+      "changePhoto": "ĐỔI ẢNH",
+      "visibilityHint": "Hiển thị công khai với mọi người trên ProfileHub",
+      "qualityHint": "Tải lên ảnh vuông hoặc chân dung chất lượng cao",
+      "errorInvalidType": "Vui lòng chọn tệp hình ảnh hợp lệ (JPEG, PNG, WebP).",
+      "errorMaxSize": "Kích thước ảnh phải nhỏ hơn 10 MB.",
+      "zoom": "Thu phóng",
+      "zoomOut": "Thu nhỏ",
+      "zoomIn": "Phóng to",
+      "rotate": "Xoay",
+      "rotateLeft": "Trái",
+      "rotateRight": "Phải",
+      "reset": "Đặt lại",
+      "cropHint": "Kéo để định vị lại • Cuộn hoặc chụm để thu phóng",
+      "uploadPhoto": "Tải ảnh lên",
+      "applyPhoto": "Áp dụng ảnh",
+      "saving": "Đang lưu…"
+    }
   }
 }

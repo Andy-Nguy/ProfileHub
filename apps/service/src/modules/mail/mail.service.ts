@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 
@@ -11,19 +11,31 @@ export class MailService {
   private transporter: nodemailer.Transporter;
 
   constructor(private readonly config: ConfigService) {
-    this.transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: this.config.get<string>('MAIL_USER'),
-        pass: this.config.get<string>('MAIL_PASS'),
-      },
-    });
+    const mailHost = this.config.get<string>('MAIL_HOST');
+    const auth = {
+      user: this.config.get<string>('MAIL_USER'),
+      pass: this.config.get<string>('MAIL_PASS'),
+    };
+
+    this.transporter = mailHost
+      ? nodemailer.createTransport({
+          host: mailHost,
+          port: Number(this.config.get<string | number>('MAIL_PORT', 587)),
+          secure:
+            this.config.get<string | boolean>('MAIL_SECURE') === true ||
+            this.config.get<string>('MAIL_SECURE') === 'true',
+          auth,
+        })
+      : nodemailer.createTransport({
+          service: 'gmail',
+          auth,
+        });
   }
 
   /**
    * Send a verification OTP email.
    */
-  async sendVerificationOtp(email: string, otp: string): Promise<void> {
+  async sendVerificationOtp(email: string, otp: string, expiryMinutes: number): Promise<void> {
     const mailOptions = {
       from: `"ProfileHub" <${this.config.get<string>('MAIL_USER')}>`,
       to: email,
@@ -36,24 +48,32 @@ export class MailService {
           <div style="text-align: center; margin: 30px 0;">
             <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #1a73e8; background-color: #f1f3f4; padding: 10px 20px; border-radius: 5px;">${otp}</span>
           </div>
-          <p style="font-size: 14px; color: #777;">This code will expire in 10 minutes. If you did not request this, please ignore this email.</p>
+          <p style="font-size: 14px; color: #777;">This code will expire in ${expiryMinutes} minutes. If you did not request this, please ignore this email.</p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
           <p style="font-size: 12px; color: #999; text-align: center;">&copy; 2026 ProfileHub. All rights reserved.</p>
         </div>
       `,
     };
 
-    try {
-      await this.transporter.sendMail(mailOptions);
-      this.logger.log(`📧 Verification OTP sent successfully to ${email}`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.stack : 'Unknown error';
-      this.logger.error(`❌ Failed to send OTP email to ${email}`, errorMessage);
+    const isMailConfigured = Boolean(
+      this.config.get<string>('MAIL_USER') && this.config.get<string>('MAIL_PASS'),
+    );
+
+    if (!isMailConfigured && this.config.get<string>('NODE_ENV') === 'development') {
+      // Dev-only fallback: SMTP not configured, so surface the code locally.
+      this.logger.warn(`MAIL_USER/MAIL_PASS not set; dev OTP for ${email}: ${otp}`);
+      return;
     }
 
-    // Always log to console for backup during development
-    this.logger.log(`──────────────────────────────────────────`);
-    this.logger.log(`📧 [Backup Log] Verification OTP for ${email}: ${otp}`);
-    this.logger.log(`──────────────────────────────────────────`);
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log('Verification email dispatched');
+    } catch (error) {
+      const stack = error instanceof Error ? error.stack : undefined;
+      this.logger.error('Failed to send verification email', stack);
+      throw new InternalServerErrorException(
+        'Unable to send verification email. Please try again later.',
+      );
+    }
   }
 }

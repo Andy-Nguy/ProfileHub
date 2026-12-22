@@ -7,19 +7,24 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'crypto';
 import { SUPABASE_CLIENT } from './providers/supabase-storage.provider';
-import { ProfileRepository } from '../profile/profile.repository';
+import { ProfileService } from '../profile/profile.service';
 
 // ── Allowed MIME types ─────────────────────────────────────────────────────────
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];
 
-// ── Magic bytes for supported image formats ────────────────────────────────────
-// Each entry: [offset, bytes] – checks a signature at a specific offset in the buffer
-const IMAGE_MAGIC: Array<{ offset: number; bytes: number[] }> = [
-  { offset: 0, bytes: [0xff, 0xd8, 0xff] },                         // JPEG
-  { offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }, // PNG
-  { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] },                  // RIFF (WebP container)
-];
+// ── Strict MIME-to-magic-byte signatures ───────────────────────────────────────
+// Every signature entry for the declared MIME type must match at its offset.
+const IMAGE_MAGIC: Record<AllowedMimeType, Array<{ offset: number; bytes: number[] }>> = {
+  'image/jpeg': [{ offset: 0, bytes: [0xff, 0xd8, 0xff] }],
+  'image/png': [{ offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }],
+  'image/webp': [
+    { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF
+    { offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] }, // WEBP
+  ],
+};
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -31,21 +36,18 @@ export class StorageService {
   constructor(
     @Inject(SUPABASE_CLIENT) private readonly supabase: SupabaseClient,
     private readonly config: ConfigService,
-    private readonly profileRepository: ProfileRepository,
+    private readonly profileService: ProfileService,
   ) {
     this.bucket = this.config.getOrThrow<string>('SUPABASE_STORAGE_BUCKET');
   }
 
   // ── Public ────────────────────────────────────────────────────────────────────
 
-  async uploadAvatar(
-    userId: string,
-    file: Express.Multer.File,
-  ): Promise<{ avatarUrl: string }> {
+  async uploadAvatar(userId: string, file: Express.Multer.File): Promise<{ avatarUrl: string }> {
     this.logger.debug(`Initiating avatar upload for user ID: ${userId}, size: ${file?.size} bytes`);
     this.validateFile(file);
 
-    const storagePath = this.buildPath(userId);
+    const storagePath = this.buildPath(userId, file.mimetype);
     this.logger.debug(`Generated target storage path: ${storagePath}`);
 
     const { error } = await this.supabase.storage
@@ -56,10 +58,8 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.debug(`Supabase upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload avatar: ${error.message}`,
-      );
+      this.logger.error(`Supabase upload failed for path: ${storagePath}. Error: ${error.message}`);
+      throw new InternalServerErrorException('File upload failed');
     }
 
     this.logger.debug(`Supabase upload completed successfully for path: ${storagePath}`);
@@ -71,18 +71,26 @@ export class StorageService {
     const avatarUrl = publicUrlData.publicUrl;
     this.logger.debug(`Supabase public URL generated: ${avatarUrl}`);
 
-    // Persist avatarUrl in the profiles table via repository
-    await this.profileRepository.upsertProfileFields(userId, { avatarUrl });
-    this.logger.debug(`Successfully persisted avatar URL to profile DB record for user ID: ${userId}`);
+    // Persist avatarUrl in the profiles table via ProfileService
+    const { previousAvatarUrl } = await this.profileService.updateAvatarUrl(userId, avatarUrl);
+    this.logger.debug(
+      `Successfully persisted avatar URL to profile DB record for user ID: ${userId}`,
+    );
+
+    if (previousAvatarUrl && previousAvatarUrl !== avatarUrl) {
+      const previousPath = this.extractStoragePath(previousAvatarUrl);
+      if (previousPath) {
+        this.deleteBestEffort([previousPath]);
+      }
+    }
 
     return { avatarUrl };
   }
 
-  async uploadCompanyLogo(
-    domain: string,
-    file: Express.Multer.File,
-  ): Promise<string> {
-    this.logger.debug(`Initiating company logo upload for domain: ${domain}, size: ${file?.size} bytes`);
+  async uploadCompanyLogo(domain: string, file: Express.Multer.File): Promise<string> {
+    this.logger.debug(
+      `Initiating company logo upload for domain: ${domain}, size: ${file?.size} bytes`,
+    );
     this.validateFile(file);
 
     const storagePath = this.buildCompanyLogoPath(domain, file);
@@ -96,10 +104,10 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.debug(`Supabase company logo upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload company logo: ${error.message}`,
+      this.logger.error(
+        `Supabase company logo upload failed for path: ${storagePath}. Error: ${error.message}`,
       );
+      throw new InternalServerErrorException('File upload failed');
     }
 
     const { data: publicUrlData } = this.supabase.storage
@@ -110,11 +118,10 @@ export class StorageService {
     return publicUrlData.publicUrl;
   }
 
-  async uploadInstitutionLogo(
-    institutionName: string,
-    file: Express.Multer.File,
-  ): Promise<string> {
-    this.logger.debug(`Initiating institution logo upload for: ${institutionName}, size: ${file?.size} bytes`);
+  async uploadInstitutionLogo(institutionName: string, file: Express.Multer.File): Promise<string> {
+    this.logger.debug(
+      `Initiating institution logo upload for: ${institutionName}, size: ${file?.size} bytes`,
+    );
     this.validateFile(file);
 
     const storagePath = this.buildInstitutionLogoPath(institutionName, file);
@@ -128,10 +135,10 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.debug(`Supabase institution logo upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload institution logo: ${error.message}`,
+      this.logger.error(
+        `Supabase institution logo upload failed for path: ${storagePath}. Error: ${error.message}`,
       );
+      throw new InternalServerErrorException('File upload failed');
     }
 
     const { data: publicUrlData } = this.supabase.storage
@@ -140,6 +147,57 @@ export class StorageService {
 
     this.logger.debug(`Institution logo public URL generated: ${publicUrlData.publicUrl}`);
     return publicUrlData.publicUrl;
+  }
+
+  /**
+   * Fire-and-forget cleanup for orphaned storage objects.
+   * Uses Promise.allSettled so deletion failures never break the caller.
+   */
+  deleteBestEffort(paths: string[]): void {
+    if (paths.length === 0) {
+      return;
+    }
+
+    void Promise.allSettled(
+      paths.map(async (path) => {
+        const { error } = await this.supabase.storage.from(this.bucket).remove([path]);
+        if (error) {
+          throw error;
+        }
+      }),
+    ).then((results) => {
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          const reason =
+            result.reason instanceof Error ? result.reason.message : String(result.reason);
+          this.logger.warn(`Failed to delete orphaned storage object "${paths[index]}": ${reason}`);
+        }
+      });
+    });
+  }
+
+  /**
+   * Produces a safe, user-scoped, unique storage path.
+   * Pattern: avatars/{userId}/{timestamp}-{uuid}.{ext}
+   * No user-controlled input is used in the path.
+   */
+  buildPath(userId: string, mimeType: string): string {
+    const timestamp = Date.now();
+    const random = randomUUID();
+    const extension = this.getImageExtension(mimeType);
+    return `avatars/${userId}/${timestamp}-${random}.${extension}`;
+  }
+
+  slugifyPathSegment(value: string): string {
+    const normalized = value
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    return normalized || 'unknown';
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────────
@@ -155,53 +213,41 @@ export class StorageService {
     }
 
     if (file.size > MAX_SIZE_BYTES) {
-      this.logger.debug(`Validation failed: File size ${file.size} exceeds max allowed ${MAX_SIZE_BYTES}`);
-      throw new BadRequestException(
-        `File too large. Maximum allowed size is 2 MB.`,
+      this.logger.debug(
+        `Validation failed: File size ${file.size} exceeds max allowed ${MAX_SIZE_BYTES}`,
       );
+      throw new BadRequestException(`File too large. Maximum allowed size is 2 MB.`);
     }
 
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype as typeof ALLOWED_MIME_TYPES[number])) {
+    if (!ALLOWED_MIME_TYPES.includes(file.mimetype as AllowedMimeType)) {
       this.logger.debug(`Validation failed: Invalid MIME type: ${file.mimetype}`);
-      throw new BadRequestException(
-        `Invalid file type. Allowed types: jpeg, png, webp.`,
-      );
+      throw new BadRequestException(`Invalid file type. Allowed types: jpeg, png, webp.`);
     }
 
-    if (!this.hasMagicBytes(file.buffer)) {
+    if (!this.hasMagicBytes(file.buffer, file.mimetype as AllowedMimeType)) {
       this.logger.debug(`Validation failed: File headers magic bytes check failed`);
-      throw new BadRequestException(
-        'File content does not match a valid image. Rejected.',
-      );
+      throw new BadRequestException('File content does not match a valid image. Rejected.');
     }
 
-    this.logger.debug(`File validated successfully: MIME type ${file.mimetype}, size: ${file.size}`);
-  }
-
-  /**
-   * Checks that the buffer starts with a recognised image signature.
-   * Prevents spoofed extensions / MIME types.
-   */
-  private hasMagicBytes(buffer: Buffer): boolean {
-    return IMAGE_MAGIC.some(({ offset, bytes }) =>
-      bytes.every((b, i) => buffer[offset + i] === b),
+    this.logger.debug(
+      `File validated successfully: MIME type ${file.mimetype}, size: ${file.size}`,
     );
   }
 
   /**
-   * Produces a safe, user-scoped, unique storage path.
-   * Pattern: avatars/{userId}/{timestamp}-{random}.webp
-   * No user-controlled input is used in the path.
+   * Verifies that the buffer matches all magic byte signatures required
+   * for the declared MIME type.
    */
-  private buildPath(userId: string): string {
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).slice(2, 8);
-    return `avatars/${userId}/${timestamp}-${random}.webp`;
+  private hasMagicBytes(buffer: Buffer, mimeType: AllowedMimeType): boolean {
+    const signatures = IMAGE_MAGIC[mimeType];
+    return signatures.every(({ offset, bytes }) =>
+      bytes.every((b, i) => buffer.length > offset + i && buffer[offset + i] === b),
+    );
   }
 
   private buildCompanyLogoPath(domain: string, file: Express.Multer.File): string {
     const timestamp = Date.now();
-    const random = Math.random().toString(36).slice(2, 8);
+    const random = randomUUID();
     const safeDomain = this.slugifyPathSegment(domain);
     const extension = this.getImageExtension(file.mimetype);
 
@@ -210,23 +256,43 @@ export class StorageService {
 
   private buildInstitutionLogoPath(institutionName: string, file: Express.Multer.File): string {
     const timestamp = Date.now();
-    const random = Math.random().toString(36).slice(2, 8);
+    const random = randomUUID();
     const safeName = this.slugifyPathSegment(institutionName);
     const extension = this.getImageExtension(file.mimetype);
 
     return `institution-logos/${safeName}/${timestamp}-${random}.${extension}`;
   }
 
-  private slugifyPathSegment(value: string): string {
-    const normalized = value
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/^www\./, '')
-      .replace(/[^a-z0-9.-]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+  extractStoragePath(publicUrl: string): string | null {
+    const marker = `/storage/v1/object/public/${this.bucket}/`;
+    let pathname: string;
+    try {
+      pathname = new URL(publicUrl).pathname;
+    } catch {
+      return null;
+    }
 
-    return normalized || 'unknown';
+    if (!pathname.startsWith(marker)) {
+      return null;
+    }
+
+    const rawPath = pathname.slice(marker.length);
+    if (!rawPath) {
+      return null;
+    }
+
+    let decodedPath: string;
+    try {
+      decodedPath = decodeURIComponent(rawPath);
+    } catch {
+      decodedPath = rawPath;
+    }
+
+    if (decodedPath.startsWith('/') || decodedPath.includes('..')) {
+      return null;
+    }
+
+    return decodedPath;
   }
 
   private getImageExtension(mimeType: string): 'jpg' | 'png' | 'webp' {

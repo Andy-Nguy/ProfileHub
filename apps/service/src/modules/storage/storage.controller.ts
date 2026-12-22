@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Controller,
   HttpCode,
   HttpStatus,
@@ -19,13 +18,16 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiRoutePrefixesEnum, StorageApiRoutesEnum } from '@profilehub/types';
 import { StorageService } from './storage.service';
 import { UploadAvatarResponseDto } from './dto/upload-avatar-response.dto';
+import { UploadInstitutionLogoQueryDto } from './dto/upload-institution-logo-query.dto';
+import { UploadInstitutionLogoResponseDto } from './dto/upload-institution-logo-response.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Storage')
 @ApiBearerAuth()
-@Controller('storage')
+@Controller(ApiRoutePrefixesEnum.STORAGE)
 export class StorageController {
   constructor(private readonly storageService: StorageService) {}
 
@@ -37,7 +39,7 @@ export class StorageController {
    * the authenticated user's profile.avatarUrl, and returns the
    * public URL.
    */
-  @Post('avatar')
+  @Post(StorageApiRoutesEnum.AVATAR)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -48,7 +50,8 @@ export class StorageController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload avatar image for the authenticated user' })
   @ApiBody({
-    description: 'Avatar image file (jpeg, png, webp – max 2 MB). Frontend must compress before upload.',
+    description:
+      'Avatar image file (jpeg, png, webp – max 2 MB). Frontend must compress before upload.',
     schema: {
       type: 'object',
       required: ['file'],
@@ -83,7 +86,7 @@ export class StorageController {
    * The client is responsible for including the returned URL in the
    * education create/update payload as `institutionLogoUrl`.
    */
-  @Post('institution-logo')
+  @Post(StorageApiRoutesEnum.INSTITUTION_LOGO)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -111,24 +114,19 @@ export class StorageController {
   @ApiResponse({
     status: 200,
     description: 'Logo uploaded successfully. Returns the public URL.',
-    schema: {
-      type: 'object',
-      properties: {
-        institutionLogoUrl: { type: 'string' },
-      },
-    },
+    type: UploadInstitutionLogoResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Missing institutionName, invalid file type, size, or content.' })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing institutionName, invalid file type, size, or content.',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized – valid JWT required.' })
   async uploadInstitutionLogo(
-    @Query('institutionName') institutionName: string,
+    @Query() query: UploadInstitutionLogoQueryDto,
     @UploadedFile() file: Express.Multer.File,
-  ): Promise<{ institutionLogoUrl: string }> {
-    if (!institutionName?.trim()) {
-      throw new BadRequestException('institutionName query param is required.');
-    }
+  ): Promise<UploadInstitutionLogoResponseDto> {
     const institutionLogoUrl = await this.storageService.uploadInstitutionLogo(
-      institutionName.trim(),
+      query.institutionName,
       file,
     );
     return { institutionLogoUrl };

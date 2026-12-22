@@ -1,22 +1,34 @@
-import { apiClient, getErrorMessage } from './api.service';
-import { toast } from 'sonner';
+import {
+  ApiRoutePrefixesEnum,
+  EducationApiRoutesEnum,
+  IEducationSearchResult,
+  IUploadInstitutionLogoResponse,
+  StorageApiRoutesEnum,
+} from '@profilehub/types';
+import { apiClient } from './api.service';
 
-export interface IEducationSearchResult {
-  institution: string;
-  institutionLogoUrl: string | null;
-}
+const EDUCATION_BASE = `/${ApiRoutePrefixesEnum.EDUCATION}`;
+const STORAGE_BASE = `/${ApiRoutePrefixesEnum.STORAGE}`;
 
 export const educationAPI = {
   searchEducation: async (query: string): Promise<IEducationSearchResult[]> => {
     if (!query) return [];
-    try {
-      const response = await apiClient.get<IEducationSearchResult[]>(
-        `/education/search?q=${encodeURIComponent(query)}`,
-      );
-      return response.data;
-    } catch (error) {
-      toast.error(`Search education institutions failed: ${getErrorMessage(error)}`);
-      return [];
-    }
+    const response = await apiClient.get<IEducationSearchResult[]>(
+      `${EDUCATION_BASE}/${EducationApiRoutesEnum.SEARCH}?q=${encodeURIComponent(query)}`,
+    );
+    return response.data;
+  },
+
+  uploadInstitutionLogo: async (
+    institutionName: string,
+    file: File,
+  ): Promise<IUploadInstitutionLogoResponse> => {
+    const uploadForm = new FormData();
+    uploadForm.append('file', file);
+    const response = await apiClient.post<IUploadInstitutionLogoResponse>(
+      `${STORAGE_BASE}/${StorageApiRoutesEnum.INSTITUTION_LOGO}?institutionName=${encodeURIComponent(institutionName)}`,
+      uploadForm,
+    );
+    return response.data;
   },
 };

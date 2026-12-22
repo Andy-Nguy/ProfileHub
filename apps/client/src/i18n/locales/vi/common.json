@@ -28,10 +28,17 @@
     "account": "Tài khoản",
     "logout": "Đăng xuất",
     "loggingOut": "Đang đăng xuất...",
-    "sharePortfolio": "Chia sẻ Portfolio"
+    "sharePortfolio": "Chia sẻ Portfolio",
+    "portfolioCopied": "Đã sao chép liên kết portfolio",
+    "copyFailed": "Không thể sao chép liên kết portfolio",
+    "guestLabel": "Khách khám phá"
   },
   "footer": {
+    "brandDescription": "Nền tảng portfolio chuyên nghiệp giúp bạn xây dựng thương hiệu cá nhân và kết nối cộng đồng.",
+    "legalHeading": "Pháp lý",
+    "communityHeading": "Cộng đồng",
     "copyright": "© {{year}} ProHub Community Hub. Phát triển nghề nghiệp thông qua chuyên môn tập thể.",
+    "madeIn": "Được tạo với ♥ tại Việt Nam",
     "privacyPolicy": "Chính sách Bảo mật",
     "termsOfService": "Điều khoản Dịch vụ",
     "communityGuidelines": "Nguyên tắc Cộng đồng",
@@ -41,5 +48,28 @@
     "label": "Ngôn ngữ",
     "en": "EN",
     "vi": "VI"
+  },
+  "landing": {
+    "heroTitleStart": "Thể hiện",
+    "heroTitleHighlight": "Hành trình chuyên nghiệp",
+    "heroSubtitle": "Tham gia cộng đồng các chuyên gia. Xây dựng portfolio động, kết nối với đồng nghiệp và thúc đẩy sự nghiệp của bạn.",
+    "ctaPrimary": "Tạo hồ sơ của bạn",
+    "ctaSecondary": "Khám phá cộng đồng",
+    "heroImageAlt": "Các chuyên gia đang hợp tác trong văn phòng hiện đại",
+    "featuresTitle": "Thiết kế cho chuyên gia",
+    "featuresSubtitle": "Các công cụ giúp làm nổi bật chuyên môn và thúc đẩy kết nối của bạn.",
+    "features": {
+      "profilesTitle": "Hồ sơ động",
+      "profilesDesc": "Tạo portfolio phong phú, tương tác để giới thiệu dự án, kỹ năng và câu chuyện nghề nghiệp của bạn một cách chính xác.",
+      "discoveryTitle": "Khám phá cộng đồng",
+      "discoveryDesc": "Tìm kiếm và kết nối với các nhà lãnh đạo ngành. Duyệt qua các portfolio được tuyển chọn và xây dựng mạng lưới chất lượng.",
+      "endorsementsTitle": "Tín nhiệm kỹ năng",
+      "endorsementsDesc": "Xây dựng uy tín qua sự xác thực từ đồng nghiệp. Làm nổi bật các kỹ năng đã được xác minh trên hồ sơ của bạn."
+    }
+  },
+  "comingSoon": {
+    "defaultDescription": "Chúng tôi đang phát triển tính năng này để mang lại trải nghiệm chuyên nghiệp tốt nhất cho bạn. Hãy đón chờ các bản cập nhật!",
+    "goBack": "Quay lại",
+    "pageNotFound": "Không tìm thấy trang"
   }
 }

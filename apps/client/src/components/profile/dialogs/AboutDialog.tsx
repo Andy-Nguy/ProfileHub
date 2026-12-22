@@ -1,46 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { IUpdateProfileDto } from '@profilehub/types';
 import { BaseDialog } from './BaseDialog';
 import { FloatingTextarea } from '../../shared/FloatingField';
 import { Button } from '../../shared/Button';
-import { ProfileResponse, profileAPI } from '../../../services/profile.service';
 
-interface Props {
+interface AboutDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  profile: ProfileResponse;
-  onSuccess: () => void;
+  initialBio?: string | null;
+  onSubmit: (data: IUpdateProfileDto) => Promise<void>;
+  isSubmitting: boolean;
 }
 
-export const AboutDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSuccess }) => {
-  const [bio, setBio] = useState(profile?.bio || '');
-  const [loading, setLoading] = useState(false);
+export const AboutDialog: React.FC<AboutDialogProps> = ({
+  isOpen,
+  onClose,
+  initialBio,
+  onSubmit,
+  isSubmitting,
+}) => {
+  const { t } = useTranslation(['profile', 'common']);
+  const [bio, setBio] = useState(initialBio || '');
+
+  useEffect(() => {
+    if (isOpen) {
+      setBio(initialBio || '');
+    }
+  }, [isOpen, initialBio]);
 
   const handleSave = async () => {
-    setLoading(true);
     try {
-      await profileAPI.updateProfile({ bio });
-      onSuccess();
+      await onSubmit({ bio: bio.trim() });
       onClose();
-    } catch (e) {
-      // Error handled
-    } finally {
-      setLoading(false);
+    } catch {
+      // Error feedback is handled by the mutation hook; keep dialog open.
     }
   };
 
   return (
-    <BaseDialog isOpen={isOpen} onClose={onClose} title="Edit About">
+    <BaseDialog isOpen={isOpen} onClose={onClose} title={t('dialogs.about.title')}>
       <div className="space-y-4">
-        <FloatingTextarea 
-          id="bio" 
-          label="Bio Summary" 
+        <FloatingTextarea
+          id="about-bio"
+          label={t('dialogs.about.bioLabel')}
           value={bio}
-          onChange={e => setBio(e.target.value)}
+          onChange={(e) => setBio(e.target.value)}
           rows={6}
         />
         <div className="flex justify-end gap-3 pt-4">
-          <Button className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} isLoading={loading}>Save</Button>
+          <Button
+            type="button"
+            className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            {t('common:cancel')}
+          </Button>
+          <Button type="button" onClick={() => void handleSave()} isLoading={isSubmitting}>
+            {t('common:save')}
+          </Button>
         </div>
       </div>
     </BaseDialog>

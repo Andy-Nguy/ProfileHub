@@ -1,5 +1,14 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Index } from 'typeorm';
-import { InteractionTargetType, InteractionType } from '@profilehub/types';
+
+export enum InteractionTargetType {
+  PROFILE = 'profile',
+  SKILL = 'skill',
+}
+
+export enum InteractionType {
+  LIKE = 'like',
+  ENDORSE = 'endorse',
+}
 
 @Entity('interactions')
 @Index(['userId', 'targetType', 'targetId', 'interactionType'], { unique: true })

@@ -1,80 +1,78 @@
 import {
+  ApiRoutePrefixesEnum,
   CreateEducationDto,
   CreateExperienceDto,
   CreateSkillDto,
   CreateSocialLinkDto,
-  UpdateProfileDto,
+  DiscoveryFeedResponse,
+  OnboardingStatusResponse,
+  ProfileApiRoutesEnum,
+  ProfileResponse,
+  StorageApiRoutesEnum,
+  SuccessResponse,
   UpdateOnboardingDto,
-} from '@profilehub/data-access';
-import {
-  IEducation,
-  IExperience,
-  IProfile,
-  ISkill,
-  ISocialLink,
-  VisibilityTypeEnum,
+  UpdateProfileDto,
+  UploadAvatarResponse,
+} from '@profilehub/types';
+import { apiClient } from './api.service';
+
+export type {
   ProfileResponse,
   DiscoveryFeedResponse,
   OnboardingStatusResponse,
   UploadAvatarResponse,
-} from '@profilehub/types';
-import { apiClient, getErrorMessage } from './api.service';
-import { toast } from 'sonner';
+};
+
+const PROFILES_BASE = `/${ApiRoutePrefixesEnum.PROFILES}`;
+const STORAGE_BASE = `/${ApiRoutePrefixesEnum.STORAGE}`;
+
+function profileRoute(route: ProfileApiRoutesEnum, params?: Record<string, string>): string {
+  let path: string = route;
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      path = path.replace(`:${key}`, encodeURIComponent(value));
+    }
+  }
+  return `${PROFILES_BASE}/${path}`;
+}
 
 export const profileAPI = {
   updateOnboarding: async (dto: UpdateOnboardingDto): Promise<OnboardingStatusResponse> => {
-    try {
-      const response = await apiClient.patch<OnboardingStatusResponse>('/profiles/onboarding', dto);
-      toast.success('Onboarding status updated successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Update onboarding failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+    const response = await apiClient.patch<OnboardingStatusResponse>(
+      profileRoute(ProfileApiRoutesEnum.ONBOARDING),
+      dto,
+    );
+    return response.data;
   },
 
-  getMyProfile: async () => {
-    try {
-      const response = await apiClient.get('/profiles/mine');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get profile failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  getMyProfile: async (): Promise<ProfileResponse> => {
+    const response = await apiClient.get<ProfileResponse>(profileRoute(ProfileApiRoutesEnum.MINE));
+    return response.data;
   },
 
   getPublicProfile: async (username: string): Promise<ProfileResponse> => {
-    try {
-      const response = await apiClient.get<ProfileResponse>(`/profiles/u/${username}`);
-      return response.data;
-    } catch (error) {
-      toast.error(`Get public profile failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+    const response = await apiClient.get<ProfileResponse>(
+      profileRoute(ProfileApiRoutesEnum.BY_USERNAME, { username }),
+    );
+    return response.data;
   },
 
   updateProfile: async (dto: UpdateProfileDto): Promise<ProfileResponse> => {
-    try {
-      const response = await apiClient.patch<ProfileResponse>('/profiles/me', dto);
-      toast.success('Profile updated successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Update profile failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+    const response = await apiClient.patch<ProfileResponse>(
+      profileRoute(ProfileApiRoutesEnum.ME),
+      dto,
+    );
+    return response.data;
   },
 
   uploadAvatar: async (file: File): Promise<UploadAvatarResponse> => {
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await apiClient.post<UploadAvatarResponse>('/storage/avatar', formData);
-      toast.success('Avatar uploaded successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Upload avatar failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<UploadAvatarResponse>(
+      `${STORAGE_BASE}/${StorageApiRoutesEnum.AVATAR}`,
+      formData,
+    );
+    return response.data;
   },
 
   getDiscoveryFeed: async (
@@ -82,101 +80,94 @@ export const profileAPI = {
     limit = 20,
     search?: string,
   ): Promise<DiscoveryFeedResponse> => {
-    try {
-      const query = new URLSearchParams({
-        page: page.toString(),
-        limit: limit.toString(),
-        ...(search && { search }),
-      });
-      const response = await apiClient.get<DiscoveryFeedResponse>(`/profiles/discover?${query}`);
-      return response.data;
-    } catch (error) {
-      toast.error(`Get discovery feed failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+    const query = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+      ...(search ? { search } : {}),
+    });
+    const response = await apiClient.get<DiscoveryFeedResponse>(
+      `${profileRoute(ProfileApiRoutesEnum.DISCOVER)}?${query.toString()}`,
+    );
+    return response.data;
   },
 
-  getExperiences: async (): Promise<IExperience[]> => {
-    try {
-      const response = await apiClient.get<IExperience[]>('/profiles/me/experiences');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get experiences failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  addExperience: async (data: CreateExperienceDto): Promise<SuccessResponse> => {
+    const response = await apiClient.post<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.EXPERIENCES),
+      data,
+    );
+    return response.data;
   },
 
-  addExperience: async (data: CreateExperienceDto): Promise<IExperience> => {
-    try {
-      const response = await apiClient.post<IExperience>('/profiles/me/experiences', data);
-      toast.success('Experience added successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Add experience failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  updateExperience: async (id: string, data: CreateExperienceDto): Promise<SuccessResponse> => {
+    const response = await apiClient.put<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.EXPERIENCE_BY_ID, { id }),
+      data,
+    );
+    return response.data;
   },
 
-  getEducations: async (): Promise<IEducation[]> => {
-    try {
-      const response = await apiClient.get<IEducation[]>('/profiles/me/educations');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get educations failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  deleteExperience: async (id: string): Promise<void> => {
+    await apiClient.delete<void>(profileRoute(ProfileApiRoutesEnum.EXPERIENCE_BY_ID, { id }));
   },
 
-  addEducation: async (data: CreateEducationDto): Promise<IEducation> => {
-    try {
-      const response = await apiClient.post<IEducation>('/profiles/me/educations', data);
-      toast.success('Education added successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Add education failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  addEducation: async (data: CreateEducationDto): Promise<SuccessResponse> => {
+    const response = await apiClient.post<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.EDUCATIONS),
+      data,
+    );
+    return response.data;
   },
 
-  getSkills: async (): Promise<ISkill[]> => {
-    try {
-      const response = await apiClient.get<ISkill[]>('/profiles/me/skills');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get skills failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  updateEducation: async (id: string, data: CreateEducationDto): Promise<SuccessResponse> => {
+    const response = await apiClient.put<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.EDUCATION_BY_ID, { id }),
+      data,
+    );
+    return response.data;
   },
 
-  addSkill: async (data: CreateSkillDto): Promise<ISkill> => {
-    try {
-      const response = await apiClient.post<ISkill>('/profiles/me/skills', data);
-      toast.success('Skill added successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Add skill failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  deleteEducation: async (id: string): Promise<void> => {
+    await apiClient.delete<void>(profileRoute(ProfileApiRoutesEnum.EDUCATION_BY_ID, { id }));
   },
 
-  getSocialLinks: async (): Promise<ISocialLink[]> => {
-    try {
-      const response = await apiClient.get<ISocialLink[]>('/profiles/me/social-links');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get social links failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  addSkill: async (data: CreateSkillDto): Promise<SuccessResponse> => {
+    const response = await apiClient.post<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.SKILLS),
+      data,
+    );
+    return response.data;
   },
 
-  addSocialLink: async (data: CreateSocialLinkDto): Promise<ISocialLink> => {
-    try {
-      const response = await apiClient.post<ISocialLink>('/profiles/me/social-links', data);
-      toast.success('Social link added successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Add social link failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  updateSkill: async (id: string, data: CreateSkillDto): Promise<SuccessResponse> => {
+    const response = await apiClient.put<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.SKILL_BY_ID, { id }),
+      data,
+    );
+    return response.data;
+  },
+
+  deleteSkill: async (id: string): Promise<void> => {
+    await apiClient.delete<void>(profileRoute(ProfileApiRoutesEnum.SKILL_BY_ID, { id }));
+  },
+
+  addSocialLink: async (data: CreateSocialLinkDto): Promise<SuccessResponse> => {
+    const response = await apiClient.post<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.SOCIAL_LINKS),
+      data,
+    );
+    return response.data;
+  },
+
+  updateSocialLink: async (id: string, data: CreateSocialLinkDto): Promise<SuccessResponse> => {
+    const response = await apiClient.put<SuccessResponse>(
+      profileRoute(ProfileApiRoutesEnum.SOCIAL_LINK_BY_ID, { id }),
+      data,
+    );
+    return response.data;
+  },
+
+  deleteSocialLink: async (id: string): Promise<void> => {
+    await apiClient.delete<void>(profileRoute(ProfileApiRoutesEnum.SOCIAL_LINK_BY_ID, { id }));
   },
 };

@@ -18,4 +18,3 @@ export class CompanyMapper {
     return entities.map((entity) => this.toResponseDto(entity));
   }
 }
-

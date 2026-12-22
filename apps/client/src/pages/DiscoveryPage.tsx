@@ -1,91 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { SideNav } from '../components/layout/SideNav';
 import { AppFooter } from '../components/layout/AppFooter';
 import { useDiscoveryFeed } from '../hooks/useApi';
-import { ProfileResponse } from '../services/profile.service';
-import { ISkill } from '@profilehub/types';
-import { DashboardLoader, LottieLoader } from '../components/shared/LottieLoader';
+import { IDiscoveryProfile } from '@profilehub/types';
+import { LottieLoader } from '../components/shared/LottieLoader';
 import { useMinimumLoading } from '../hooks/useMinimumLoading';
 import { useDebounce } from '../hooks/useDebounce';
 
-
-const MOCK_PROFILES = [
-  {
-    id: '1',
-    username: 'jdoe',
-    displayName: 'John Doe',
-    headline: 'Senior Software Engineer | Cloud Architect',
-    avatarUrl: 'https://i.pravatar.cc/150?u=1',
-    skills: [{ name: 'React' }, { name: 'Node.js' }, { name: 'AWS' }],
-    likesCount: 156,
-  },
-  {
-    id: '2',
-    username: 'asmith',
-    displayName: 'Alice Smith',
-    headline: 'UI/UX Designer | Branding Expert',
-    avatarUrl: 'https://i.pravatar.cc/150?u=2',
-    skills: [{ name: 'Figma' }, { name: 'Adobe XD' }, { name: 'Branding' }],
-    likesCount: 89,
-  },
-  {
-    id: '3',
-    username: 'bwilliams',
-    displayName: 'Bob Williams',
-    headline: 'Data Scientist | Machine Learning Enthusiast',
-    avatarUrl: 'https://i.pravatar.cc/150?u=3',
-    skills: [{ name: 'Python' }, { name: 'PyTorch' }, { name: 'Pandas' }],
-    likesCount: 210,
-  },
-  {
-    id: '4',
-    username: 'ejohnson',
-    displayName: 'Emily Johnson',
-    headline: 'Product Manager | Agile Coach',
-    avatarUrl: 'https://i.pravatar.cc/150?u=4',
-    skills: [{ name: 'Jira' }, { name: 'Scrum' }, { name: 'Roadmapping' }],
-    likesCount: 45,
-  },
-  {
-    id: '5',
-    username: 'mgarcia',
-    displayName: 'Michael Garcia',
-    headline: 'Full Stack Developer | Open Source Contributor',
-    avatarUrl: 'https://i.pravatar.cc/150?u=5',
-    skills: [{ name: 'TypeScript' }, { name: 'GraphQL' }, { name: 'Docker' }],
-    likesCount: 128,
-  },
-  {
-    id: '6',
-    username: 'smartinez',
-    displayName: 'Sophia Martinez',
-    headline: 'DevOps Engineer | SRE',
-    avatarUrl: 'https://i.pravatar.cc/150?u=6',
-    skills: [{ name: 'Kubernetes' }, { name: 'Terraform' }, { name: 'Go' }],
-    likesCount: 72,
-  },
-];
+const DISCOVERY_PAGE_SIZE = 20;
 
 export const DiscoveryPage: React.FC = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search, 150);
-  const { t } = useTranslation('profile');
+  const { t } = useTranslation(['profile', 'common']);
 
-  const { data, isFetching, error } = useDiscoveryFeed(1, 100, debouncedSearch);
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
+  const { data, isFetching, error } = useDiscoveryFeed(page, DISCOVERY_PAGE_SIZE, debouncedSearch);
   const showLoading = useMinimumLoading(isFetching);
 
-  const profiles = data?.data || [];
-
-  const filtered = profiles.filter(
-    (p: ProfileResponse) =>
-      p.displayName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-      p.skills?.some((s: ISkill) => s.name.toLowerCase().includes(debouncedSearch.toLowerCase()))
-  );
-
+  const filtered = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const limit = data?.limit ?? DISCOVERY_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const hasPrev = page > 1;
+  const hasNext = page < totalPages;
 
   return (
     <>
@@ -93,7 +38,6 @@ export const DiscoveryPage: React.FC = () => {
       <main className="flex-1 md:ml-72 flex flex-col min-h-[calc(100vh-64px)]">
         <div className="flex-1 bg-surface py-[32px] px-[16px] md:px-gutter">
           <div className="max-w-[1280px] mx-auto">
-
             {/* ── Header + Search ─────────────── */}
             <motion.div
               className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6"
@@ -103,10 +47,10 @@ export const DiscoveryPage: React.FC = () => {
             >
               <div>
                 <h1 className="font-headline-lg text-headline-lg text-on-background">
-                  {t('discovery.title')}
+                  {t('profile:discovery.title')}
                 </h1>
                 <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">
-                  {t('discovery.subtitle')}
+                  {t('profile:discovery.subtitle')}
                 </p>
               </div>
 
@@ -116,7 +60,7 @@ export const DiscoveryPage: React.FC = () => {
                 </span>
                 <input
                   type="text"
-                  placeholder={t('discovery.searchPlaceholder')}
+                  placeholder={t('profile:discovery.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full pl-12 pr-4 py-3 rounded-full border border-outline-variant bg-surface-container-lowest text-body-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
@@ -128,15 +72,15 @@ export const DiscoveryPage: React.FC = () => {
             {/* ── Profile Grid ────────────────── */}
             {showLoading ? (
               <div className="flex items-center justify-center py-24 min-h-[300px]">
-                <LottieLoader label={t('discovery.loading')} />
+                <LottieLoader label={t('profile:discovery.loading')} />
               </div>
             ) : error ? (
               <div className="text-center py-24 text-error">
-                <div className="text-xl">{t('discovery.errorLoading')}</div>
+                <div className="text-xl">{t('profile:discovery.errorLoading')}</div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filtered.map((profile: ProfileResponse, i: number) => (
+                {filtered.map((profile: IDiscoveryProfile, i: number) => (
                   <motion.div
                     key={profile.id}
                     initial={{ opacity: 0, scale: 0.95 }}
@@ -149,7 +93,10 @@ export const DiscoveryPage: React.FC = () => {
                     {/* Avatar + Name */}
                     <div className="flex items-center gap-4">
                       <img
-                        src={profile.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=6366f1&color=fff&size=150`}
+                        src={
+                          profile.avatarUrl ||
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=6366f1&color=fff&size=150`
+                        }
                         alt={profile.displayName}
                         className="w-16 h-16 rounded-full object-cover shadow-sm"
                       />
@@ -170,7 +117,7 @@ export const DiscoveryPage: React.FC = () => {
 
                     {/* Skills */}
                     <div className="flex flex-wrap gap-2 mt-auto pt-2">
-                      {profile.skills?.map((skill: ISkill) => (
+                      {profile.skills?.map((skill) => (
                         <span
                           key={skill.name}
                           className="inline-flex items-center bg-surface-container border border-outline-variant rounded-lg px-3 py-1 font-label-lg text-label-lg text-on-surface"
@@ -189,7 +136,7 @@ export const DiscoveryPage: React.FC = () => {
                         favorite
                       </span>
                       <span className="font-label-lg text-label-lg">
-                        {profile.likesCount} {t('discovery.endorsements')}
+                        {profile.likesCount} {t('profile:discovery.endorsements')}
                       </span>
                     </div>
                   </motion.div>
@@ -204,8 +151,35 @@ export const DiscoveryPage: React.FC = () => {
                   search_off
                 </span>
                 <p className="text-on-surface-variant font-headline-lg text-headline-lg">
-                  {t('discovery.noResults')}
+                  {t('profile:discovery.noResults')}
                 </p>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {!showLoading && !error && totalPages > 1 && (
+              <div className="mt-10 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  disabled={!hasPrev}
+                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                  className="px-5 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  {t('common:back')}
+                </button>
+                <span className="text-sm text-on-surface-variant font-medium">
+                  {t('profile:discovery.pageOf', { page, total: totalPages })}
+                </span>
+                <button
+                  type="button"
+                  disabled={!hasNext}
+                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  className="px-5 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  {t('common:next')}
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                </button>
               </div>
             )}
           </div>

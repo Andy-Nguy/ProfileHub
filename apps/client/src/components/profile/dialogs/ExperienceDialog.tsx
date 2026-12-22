@@ -1,27 +1,51 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  EmploymentType,
+  ICreateExperienceDto,
+  IExperience,
+  isValidDateRange,
+} from '@profilehub/types';
 import { BaseDialog } from './BaseDialog';
 import { FloatingField, FloatingTextarea } from '../../shared/FloatingField';
 import { Button } from '../../shared/Button';
-import { profileAPI } from '../../../services/profile.service';
-import { apiClient } from '../../../services/api.service';
-import { EmploymentType, IExperience, ICompany } from '@profilehub/types';
-import { companiesAPI } from '../../../services/companies.service';
+import { ConfirmDialog } from '../../shared/ConfirmDialog';
+import { OrganizationField, AutocompleteEntity } from '../OrganizationField';
+import { toDateInputValue } from '../../../utils/date';
 
-interface Props {
+export interface NewCompanyInput {
+  name: string;
+  domain?: string;
+  file?: File;
+}
+
+interface ExperienceDialogProps {
   isOpen: boolean;
   onClose: () => void;
   experienceId?: string | null;
   initialData?: IExperience;
-  onSuccess: () => void;
+  onSubmit: (payload: ICreateExperienceDto, newCompany?: NewCompanyInput) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
+  isSubmitting: boolean;
 }
 
-function toDateInputValue(value: string | Date | null | undefined) {
-  if (!value) return '';
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  return value.split('T')[0];
+interface FormErrors {
+  title?: string;
+  company?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
-export const ExperienceDialog: React.FC<Props> = ({ isOpen, onClose, experienceId, initialData, onSuccess }) => {
+export const ExperienceDialog: React.FC<ExperienceDialogProps> = ({
+  isOpen,
+  onClose,
+  experienceId,
+  initialData,
+  onSubmit,
+  onDelete,
+  isSubmitting,
+}) => {
+  const { t } = useTranslation(['profile', 'common']);
   const [formData, setFormData] = useState({
     title: '',
     company: '',
@@ -33,306 +57,366 @@ export const ExperienceDialog: React.FC<Props> = ({ isOpen, onClose, experienceI
     isCurrent: false,
     description: '',
   });
-  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  // Company Autocomplete & Creation States
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<ICompany[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedCompanyDetails, setSelectedCompanyDetails] = useState<ICompany | null>(null);
-
+  const [selectedCompanyDetails, setSelectedCompanyDetails] = useState<AutocompleteEntity | null>(
+    null,
+  );
   const [isCreatingNewCompany, setIsCreatingNewCompany] = useState(false);
   const [newCompanyDomain, setNewCompanyDomain] = useState('');
   const [newCompanyLogo, setNewCompanyLogo] = useState<File | null>(null);
-  const [newCompanyLogoPreview, setNewCompanyLogoPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          title: initialData.title || '',
-          company: initialData.company || '',
-          companyId: initialData.companyId || null,
-          location: initialData.location || '',
-          employmentType: initialData.employmentType || EmploymentType.FULL_TIME,
-          startDate: toDateInputValue(initialData.startDate),
-          endDate: toDateInputValue(initialData.endDate),
-          isCurrent: initialData.isCurrent || false,
-          description: initialData.description || '',
-        });
-        setSearchQuery(initialData.company || '');
-        setSelectedCompanyDetails(initialData.companyDetails || null);
-      } else {
-        setFormData({
-          title: '', company: '', companyId: null, location: '', employmentType: EmploymentType.FULL_TIME,
-          startDate: '', endDate: '', isCurrent: false, description: '',
-        });
-        setSearchQuery('');
-        setSelectedCompanyDetails(null);
-        setIsCreatingNewCompany(false);
-        setNewCompanyDomain('');
-        setNewCompanyLogo(null);
-        setNewCompanyLogoPreview(null);
-      }
-    }
-  }, [isOpen, initialData]);
-
-  // Handle Logo Preview
-  useEffect(() => {
-    if (newCompanyLogo) {
-      const objectUrl = URL.createObjectURL(newCompanyLogo);
-      setNewCompanyLogoPreview(objectUrl);
-      return () => URL.revokeObjectURL(objectUrl);
-    } else {
-      setNewCompanyLogoPreview(null);
-    }
-  }, [newCompanyLogo]);
-
-  // Debounced Search
-  useEffect(() => {
-    if (!showDropdown || !searchQuery.trim() || selectedCompanyDetails?.name === searchQuery.trim()) {
-      setSearchResults([]);
-      setIsSearching(false);
+    if (!isOpen) {
+      setConfirmDeleteOpen(false);
       return;
     }
 
-    setIsSearching(true);
-    const delayDebounceFn = setTimeout(async () => {
-      try {
-        const results = await companiesAPI.searchCompanies(searchQuery.trim());
-        setSearchResults(results);
-      } catch (err) {
-        console.error('Failed to search companies', err);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300);
-
-    return () => clearTimeout(delayDebounceFn);
-  }, [searchQuery, showDropdown, selectedCompanyDetails]);
-
-  const handleCompanySelect = (comp: ICompany) => {
-    setSelectedCompanyDetails(comp);
-    setSearchQuery(comp.name);
-    setFormData(prev => ({ ...prev, company: comp.name, companyId: comp.id }));
-    setShowDropdown(false);
+    setErrors({});
     setIsCreatingNewCompany(false);
-  };
+    setNewCompanyDomain('');
+    setNewCompanyLogo(null);
 
-  const handleCompanyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setSearchQuery(val);
-    setFormData(prev => ({ ...prev, company: val, companyId: null }));
-    setSelectedCompanyDetails(null);
-    setShowDropdown(true);
-    if (!val) {
-      setIsCreatingNewCompany(false);
+    if (initialData) {
+      setFormData({
+        title: initialData.title || '',
+        company: initialData.company || '',
+        companyId: initialData.companyId || null,
+        location: initialData.location || '',
+        employmentType: initialData.employmentType || EmploymentType.FULL_TIME,
+        startDate: toDateInputValue(initialData.startDate),
+        endDate: toDateInputValue(initialData.endDate),
+        isCurrent: initialData.isCurrent || false,
+        description: initialData.description || '',
+      });
+      setSelectedCompanyDetails(
+        initialData.companyDetails
+          ? {
+              id: initialData.companyDetails.id,
+              name: initialData.companyDetails.name,
+              subtitle: initialData.companyDetails.domain,
+              logoUrl: initialData.companyDetails.logoUrl,
+            }
+          : null,
+      );
+    } else {
+      setFormData({
+        title: '',
+        company: '',
+        companyId: null,
+        location: '',
+        employmentType: EmploymentType.FULL_TIME,
+        startDate: '',
+        endDate: '',
+        isCurrent: false,
+        description: '',
+      });
+      setSelectedCompanyDetails(null);
     }
+  }, [isOpen, initialData]);
+
+  const validate = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (!formData.title.trim()) {
+      nextErrors.title = t('dialogs.experience.errors.titleRequired');
+    }
+    if (!formData.company.trim()) {
+      nextErrors.company = t('dialogs.experience.errors.companyRequired');
+    }
+    if (!formData.startDate || Number.isNaN(Date.parse(formData.startDate))) {
+      nextErrors.startDate = t('dialogs.experience.errors.startDateRequired');
+    } else if (
+      !isValidDateRange(
+        formData.startDate,
+        formData.isCurrent ? null : formData.endDate,
+        formData.isCurrent,
+      )
+    ) {
+      nextErrors.endDate = t('dialogs.experience.errors.invalidDateRange');
+    }
+    return nextErrors;
   };
 
   const handleSave = async () => {
-    setLoading(true);
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    const trimmedTitle = formData.title.trim();
+    const trimmedCompany = formData.company.trim();
+    const trimmedLocation = formData.location.trim();
+    const trimmedDescription = formData.description.trim();
+
+    const newCompany: NewCompanyInput | undefined =
+      isCreatingNewCompany && trimmedCompany && !formData.companyId
+        ? {
+            name: trimmedCompany,
+            domain: newCompanyDomain.trim() || undefined,
+            file: newCompanyLogo || undefined,
+          }
+        : undefined;
+
+    const payload: ICreateExperienceDto = {
+      title: trimmedTitle,
+      company: trimmedCompany,
+      companyId: formData.companyId,
+      location: trimmedLocation || null,
+      employmentType: formData.employmentType,
+      startDate: new Date(formData.startDate).toISOString(),
+      endDate:
+        !formData.isCurrent && formData.endDate ? new Date(formData.endDate).toISOString() : null,
+      isCurrent: formData.isCurrent,
+      description: trimmedDescription || null,
+    };
+
     try {
-      let finalCompanyId = formData.companyId;
-
-      if (isCreatingNewCompany && searchQuery.trim() && !finalCompanyId) {
-        const created = await companiesAPI.createCompany({
-          name: searchQuery.trim(),
-          domain: newCompanyDomain.trim() || undefined,
-          file: newCompanyLogo || undefined,
-        });
-        finalCompanyId = created.id;
-      }
-
-      const payload = {
-        ...formData,
-        company: searchQuery.trim(),
-        companyId: finalCompanyId,
-        startDate: new Date(formData.startDate),
-        endDate: !formData.isCurrent && formData.endDate ? new Date(formData.endDate) : null,
-      };
-
-      if (experienceId) {
-        await apiClient.put(`/profiles/me/experiences/${experienceId}`, payload);
-      } else {
-        await profileAPI.addExperience(payload);
-      }
-      onSuccess();
+      await onSubmit(payload, newCompany);
       onClose();
-    } catch (e) {
-      // Error handled
-    } finally {
-      setLoading(false);
+    } catch {
+      // Error feedback is handled by the mutation hook; keep dialog open.
     }
   };
 
-  const handleDelete = async () => {
-    if (!experienceId) return;
-    if (!window.confirm('Are you sure you want to delete this experience?')) return;
-
-    setLoading(true);
+  const handleConfirmDelete = async () => {
+    if (!experienceId || !onDelete) return;
     try {
-      await apiClient.delete(`/profiles/me/experiences/${experienceId}`);
-      onSuccess();
+      await onDelete(experienceId);
+      setConfirmDeleteOpen(false);
       onClose();
-    } catch (e) {
-      // Error handled
-    } finally {
-      setLoading(false);
+    } catch {
+      setConfirmDeleteOpen(false);
     }
   };
 
   return (
-    <BaseDialog isOpen={isOpen} onClose={onClose} title={experienceId ? 'Edit Experience' : 'Add Experience'}>
-      <div className="space-y-4">
-        <FloatingField id="title" label="Job Title *" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
-        
-        {/* Company Autocomplete Field */}
-        <div className="relative">
-          <div className="flex gap-2 items-center">
-            {(selectedCompanyDetails?.logoUrl || newCompanyLogoPreview) && (
-              <img 
-                src={selectedCompanyDetails?.logoUrl || newCompanyLogoPreview!} 
-                alt="Company Logo" 
-                className="w-12 h-12 rounded bg-white border border-outline-variant object-contain p-1" 
-              />
+    <>
+      <BaseDialog
+        isOpen={isOpen}
+        onClose={onClose}
+        title={experienceId ? t('dialogs.experience.editTitle') : t('dialogs.experience.addTitle')}
+      >
+        <div className="space-y-4">
+          <div>
+            <FloatingField
+              id="exp-title"
+              label={t('dialogs.experience.jobTitle')}
+              value={formData.title}
+              onChange={(e) => {
+                setFormData({ ...formData, title: e.target.value });
+                setErrors((prev) => ({ ...prev, title: undefined }));
+              }}
+            />
+            {errors.title && (
+              <p className="text-xs text-error mt-1" role="alert">
+                {errors.title}
+              </p>
             )}
-            <div className="flex-1 relative">
-              <FloatingField 
-                id="company" 
-                label="Company Name *" 
-                value={searchQuery} 
-                onChange={handleCompanyChange} 
-                onFocus={() => setShowDropdown(true)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+          </div>
+
+          <div>
+            <OrganizationField
+              id="exp-company"
+              kind="company"
+              label={t('dialogs.experience.companyName')}
+              entityTypeLabel={t('dialogs.experience.entityCompany')}
+              value={formData.company}
+              selectedEntity={selectedCompanyDetails}
+              onSelectEntity={(entity) => {
+                setSelectedCompanyDetails(entity);
+                setFormData((prev) => ({
+                  ...prev,
+                  company: entity.name,
+                  companyId: entity.id || null,
+                }));
+                setErrors((prev) => ({ ...prev, company: undefined }));
+                setIsCreatingNewCompany(false);
+              }}
+              onChangeText={(val) => {
+                setFormData((prev) => ({ ...prev, company: val, companyId: null }));
+                setSelectedCompanyDetails(null);
+                setErrors((prev) => ({ ...prev, company: undefined }));
+                if (!val) {
+                  setIsCreatingNewCompany(false);
+                }
+              }}
+              isCreatingNew={isCreatingNewCompany}
+              onToggleCreatingNew={setIsCreatingNewCompany}
+              newLogoFile={newCompanyLogo}
+              onChangeNewLogoFile={setNewCompanyLogo}
+              extraNewFields={
+                <FloatingField
+                  id="newCompanyDomain"
+                  label={t('dialogs.experience.companyDomain')}
+                  value={newCompanyDomain}
+                  onChange={(e) => setNewCompanyDomain(e.target.value)}
+                />
+              }
+            />
+            {errors.company && (
+              <p className="text-xs text-error mt-1" role="alert">
+                {errors.company}
+              </p>
+            )}
+          </div>
+
+          <FloatingField
+            id="exp-location"
+            label={t('dialogs.experience.location')}
+            value={formData.location}
+            onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+          />
+
+          <div className="flex gap-4 items-center">
+            <label
+              htmlFor="exp-employment-type"
+              className="text-sm font-medium text-on-surface-variant w-1/3"
+            >
+              {t('dialogs.experience.employmentType')}
+            </label>
+            <select
+              id="exp-employment-type"
+              value={formData.employmentType}
+              onChange={(e) =>
+                setFormData({ ...formData, employmentType: e.target.value as EmploymentType })
+              }
+              className="flex-1 bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none"
+            >
+              <option value={EmploymentType.FULL_TIME}>
+                {t('dialogs.experience.employmentTypes.fullTime')}
+              </option>
+              <option value={EmploymentType.PART_TIME}>
+                {t('dialogs.experience.employmentTypes.partTime')}
+              </option>
+              <option value={EmploymentType.CONTRACT}>
+                {t('dialogs.experience.employmentTypes.contract')}
+              </option>
+              <option value={EmploymentType.INTERNSHIP}>
+                {t('dialogs.experience.employmentTypes.internship')}
+              </option>
+              <option value={EmploymentType.FREELANCE}>
+                {t('dialogs.experience.employmentTypes.freelance')}
+              </option>
+              <option value={EmploymentType.VOLUNTEER}>
+                {t('dialogs.experience.employmentTypes.volunteer')}
+              </option>
+            </select>
+          </div>
+
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label
+                htmlFor="exp-start-date"
+                className="text-sm font-medium text-on-surface-variant block mb-1"
+              >
+                {t('dialogs.experience.startDate')}
+              </label>
+              <input
+                id="exp-start-date"
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => {
+                  setFormData({ ...formData, startDate: e.target.value });
+                  setErrors((prev) => ({ ...prev, startDate: undefined, endDate: undefined }));
+                }}
+                className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none"
               />
-              {showDropdown && searchQuery.trim() && (
-                <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-surface-container-highest border border-outline-variant rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                  {isSearching ? (
-                    <div className="p-3 text-sm text-on-surface-variant">Searching...</div>
-                  ) : searchResults.length > 0 ? (
-                    <>
-                      {searchResults.map(comp => (
-                        <button
-                          key={comp.id}
-                          type="button"
-                          className="w-full text-left p-3 hover:bg-surface-variant flex items-center gap-3 transition-colors border-b border-outline-variant/30 last:border-0"
-                          onClick={() => handleCompanySelect(comp)}
-                        >
-                          {comp.logoUrl ? (
-                            <img src={comp.logoUrl} alt={comp.name} className="w-8 h-8 rounded object-contain bg-white p-0.5" />
-                          ) : (
-                            <div className="w-8 h-8 rounded bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-                              {comp.name.charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div>
-                            <div className="font-medium text-on-surface text-sm">{comp.name}</div>
-                            {comp.domain && <div className="text-xs text-on-surface-variant">{comp.domain}</div>}
-                          </div>
-                        </button>
-                      ))}
-                      <div className="p-2 border-t border-outline-variant/50">
-                        <button 
-                          type="button" 
-                          onMouseDown={(e) => { e.preventDefault(); setShowDropdown(false); setIsCreatingNewCompany(true); }}
-                          className="w-full text-left p-2 text-sm text-primary font-medium hover:bg-primary/10 rounded"
-                        >
-                          + Create "{searchQuery}"
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="p-2">
-                      <div className="p-2 text-sm text-on-surface-variant">No existing companies found.</div>
-                      <button 
-                        type="button" 
-                        onMouseDown={(e) => { e.preventDefault(); setShowDropdown(false); setIsCreatingNewCompany(true); }}
-                        className="w-full text-left p-2 text-sm text-primary font-medium hover:bg-primary/10 rounded mt-1"
-                      >
-                        + Create "{searchQuery}"
-                      </button>
-                    </div>
-                  )}
-                </div>
+              {errors.startDate && (
+                <p className="text-xs text-error mt-1" role="alert">
+                  {errors.startDate}
+                </p>
+              )}
+            </div>
+            <div className="flex-1">
+              <label
+                htmlFor="exp-end-date"
+                className="text-sm font-medium text-on-surface-variant block mb-1"
+              >
+                {t('dialogs.experience.endDate')}
+              </label>
+              <input
+                id="exp-end-date"
+                type="date"
+                value={formData.endDate}
+                onChange={(e) => {
+                  setFormData({ ...formData, endDate: e.target.value });
+                  setErrors((prev) => ({ ...prev, endDate: undefined }));
+                }}
+                disabled={formData.isCurrent}
+                className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none disabled:opacity-50"
+              />
+              {errors.endDate && (
+                <p className="text-xs text-error mt-1" role="alert">
+                  {errors.endDate}
+                </p>
               )}
             </div>
           </div>
 
-          {/* New Company Inline Fields */}
-          {isCreatingNewCompany && !selectedCompanyDetails && (
-            <div className="mt-3 p-4 bg-surface-container-low border border-outline-variant rounded-lg space-y-3">
-              <div className="text-sm font-semibold text-on-surface">Create New Company</div>
-              <FloatingField 
-                id="newCompanyDomain" 
-                label="Company Domain (e.g. google.com)" 
-                value={newCompanyDomain} 
-                onChange={e => setNewCompanyDomain(e.target.value)} 
-              />
-              <div>
-                <label className="text-sm font-medium text-on-surface-variant block mb-1">Company Logo (Optional)</label>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={e => {
-                    if (e.target.files && e.target.files[0]) {
-                      setNewCompanyLogo(e.target.files[0]);
-                    }
-                  }} 
-                  className="w-full text-sm text-on-surface-variant file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                />
-              </div>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input
+              type="checkbox"
+              checked={formData.isCurrent}
+              onChange={(e) => {
+                setFormData({ ...formData, isCurrent: e.target.checked });
+                if (e.target.checked) {
+                  setErrors((prev) => ({ ...prev, endDate: undefined }));
+                }
+              }}
+              className="w-5 h-5 rounded border-outline text-primary focus:ring-primary"
+            />
+            <span className="text-on-surface text-sm">{t('dialogs.experience.currentRole')}</span>
+          </label>
+
+          <FloatingTextarea
+            id="exp-description"
+            label={t('dialogs.experience.description')}
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            rows={4}
+          />
+
+          <div className="flex justify-between pt-4 border-t border-outline-variant mt-4">
+            {experienceId && onDelete ? (
+              <Button
+                type="button"
+                className="text-error border border-error hover:bg-error/10 font-label-lg text-label-lg py-2.5 px-6 rounded-full transition-colors"
+                onClick={() => setConfirmDeleteOpen(true)}
+                disabled={isSubmitting}
+              >
+                {t('common:delete')}
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors"
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
+                {t('common:cancel')}
+              </Button>
+              <Button type="button" onClick={() => void handleSave()} isLoading={isSubmitting}>
+                {t('common:save')}
+              </Button>
             </div>
-          )}
-        </div>
-
-        <FloatingField id="location" label="Location" value={formData.location} onChange={e => setFormData({ ...formData, location: e.target.value })} />
-
-        <div className="flex gap-4 items-center">
-          <label className="text-sm font-medium text-on-surface-variant w-1/3">Employment Type</label>
-          <select
-            value={formData.employmentType}
-            onChange={e => setFormData({ ...formData, employmentType: e.target.value as EmploymentType })}
-            className="flex-1 bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-          >
-            <option value={EmploymentType.FULL_TIME}>Full-time</option>
-            <option value={EmploymentType.PART_TIME}>Part-time</option>
-            <option value={EmploymentType.CONTRACT}>Contract</option>
-            <option value={EmploymentType.INTERNSHIP}>Internship</option>
-            <option value={EmploymentType.FREELANCE}>Freelance</option>
-            <option value={EmploymentType.VOLUNTEER}>Volunteer</option>
-          </select>
-        </div>
-
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <label className="text-sm font-medium text-on-surface-variant block mb-1">Start Date *</label>
-            <input type="date" value={formData.startDate} onChange={e => setFormData({ ...formData, startDate: e.target.value })} className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none" />
-          </div>
-          <div className="flex-1">
-            <label className="text-sm font-medium text-on-surface-variant block mb-1">End Date</label>
-            <input type="date" value={formData.endDate} onChange={e => setFormData({ ...formData, endDate: e.target.value })} disabled={formData.isCurrent} className="w-full bg-transparent border border-outline rounded-lg p-3 text-on-surface focus:border-primary outline-none disabled:opacity-50" />
           </div>
         </div>
+      </BaseDialog>
 
-        <label className="flex items-center gap-2 cursor-pointer pt-2">
-          <input type="checkbox" checked={formData.isCurrent} onChange={e => setFormData({ ...formData, isCurrent: e.target.checked })} className="w-5 h-5 rounded border-outline text-primary focus:ring-primary" />
-          <span className="text-on-surface text-sm">I currently work here</span>
-        </label>
-
-        <FloatingTextarea id="description" label="Description" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} rows={4} />
-
-        <div className="flex justify-between pt-4 border-t border-outline-variant mt-4">
-          {experienceId ? (
-            <Button className="text-error border border-error hover:bg-error/10 font-label-lg text-label-lg py-2.5 px-6 rounded-full transition-colors" onClick={handleDelete} isLoading={loading}>Delete</Button>
-          ) : <div></div>}
-          <div className="flex gap-3">
-            <Button className="border border-outline-variant text-primary font-label-lg text-label-lg py-2.5 px-6 rounded-full hover:bg-surface-container-low transition-colors" onClick={onClose} disabled={loading}>Cancel</Button>
-            <Button onClick={handleSave} isLoading={loading}>Save</Button>
-          </div>
-        </div>
-      </div>
-    </BaseDialog>
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title={t('dialogs.experience.deleteTitle')}
+        description={t('dialogs.experience.confirmDelete')}
+        variant="danger"
+        isLoading={isSubmitting}
+      />
+    </>
   );
 };

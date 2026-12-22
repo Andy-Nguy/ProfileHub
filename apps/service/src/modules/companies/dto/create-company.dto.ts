@@ -1,19 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ICreateCompanyDto } from '@profilehub/types';
+import { normalizeOptionalDomain, trimString } from '../../../shared/helpers';
 
-export class CreateCompanyDto {
+export class CreateCompanyDto implements ICreateCompanyDto {
   @ApiProperty()
+  @Transform(trimString)
   @IsString()
+  @IsNotEmpty()
   @MaxLength(255)
-  @Transform(({ value }) => value?.trim())
   name: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
+  @Transform(normalizeOptionalDomain)
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  @Transform(({ value }) => value?.trim()?.toLowerCase() || undefined)
-  domain?: string;
+  domain?: string | null;
 }
-

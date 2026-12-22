@@ -52,15 +52,13 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
   return (
     <footer className="w-full mt-auto bg-surface-container-highest border-t border-outline-variant">
       <div className="max-w-[1280px] mx-auto px-6 pt-12 pb-8 flex flex-col gap-10">
-
         {/* ── Top Row: Brand + Nav ── */}
         <div className="flex flex-col md:flex-row items-start justify-between gap-8">
-
           {/* Brand Block */}
           <div className="flex flex-col gap-3 max-w-xs">
             <Logo size="lg" to="/" textClassName="text-on-surface" />
             <p className="text-sm text-on-surface-variant leading-relaxed">
-              Nền tảng portfolio chuyên nghiệp giúp bạn xây dựng thương hiệu cá nhân và kết nối cộng đồng.
+              {t('footer.brandDescription')}
             </p>
           </div>
 
@@ -68,24 +66,40 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
           <div className="flex flex-wrap gap-x-12 gap-y-6">
             {/* Column 1 */}
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">Pháp lý</p>
+              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">
+                {t('footer.legalHeading')}
+              </p>
               <nav className="flex flex-col gap-2">
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.privacyPolicy')}
                 </a>
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.termsOfService')}
                 </a>
               </nav>
             </div>
             {/* Column 2 */}
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">Cộng đồng</p>
+              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">
+                {t('footer.communityHeading')}
+              </p>
               <nav className="flex flex-col gap-2">
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.communityGuidelines')}
                 </a>
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.contactSupport')}
                 </a>
               </nav>
@@ -99,14 +113,13 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
         {/* ── Bottom Row: Copyright ── */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-on-surface-variant opacity-75 text-center sm:text-left">
-            © {year} ProHub Community Hub. Phát triển nghề nghiệp thông qua chuyên môn tập thể.
+            {t('footer.copyright', { year })}
           </p>
           <div className="flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-primary opacity-80" />
-            <span className="text-xs text-on-surface-variant opacity-60">Made with ♥ in Vietnam</span>
+            <span className="text-xs text-on-surface-variant opacity-60">{t('footer.madeIn')}</span>
           </div>
         </div>
-
       </div>
     </footer>
   );

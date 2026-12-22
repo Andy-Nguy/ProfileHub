@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ICompany } from '@profilehub/types';
 
-export class CompanyResponseDto {
+export class CompanyResponseDto implements ICompany {
   @ApiProperty()
   id: string;
 
@@ -16,4 +17,3 @@ export class CompanyResponseDto {
   @ApiProperty()
   createdAt: string;
 }
-
