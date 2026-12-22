@@ -1,4 +1,9 @@
-import { ConflictException, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
 import { OtpPurposeEnum, UserRole, VisibilityTypeEnum } from '@profilehub/types';
 import { User } from '../../entities/user.entity';
@@ -84,7 +89,7 @@ describe('AuthService', () => {
 
     otpService = {
       createOtp: jest.fn().mockResolvedValue('654321'),
-      verifyAndConsumeOtp: jest.fn().mockResolvedValue(undefined),
+      verifyAndConsumeOtp: jest.fn().mockResolvedValue({ status: 'verified' }),
     };
 
     refreshTokenService = {
@@ -226,6 +231,7 @@ describe('AuthService', () => {
 
       otpService.verifyAndConsumeOtp.mockImplementation(async () => {
         callOrder.push('verify-otp');
+        return { status: 'verified' };
       });
       txManager.save.mockImplementation(async (entity: unknown) => {
         if (entity === user) {
@@ -285,6 +291,50 @@ describe('AuthService', () => {
         txManager,
       );
     });
+
+    it.each([
+      {
+        outcome: { status: 'not_found' as const },
+        expectedMessage: 'No active OTP found. Please request a new one.',
+      },
+      {
+        outcome: { status: 'expired' as const },
+        expectedMessage: 'OTP has expired. Please request a new one.',
+      },
+      {
+        outcome: { status: 'max_attempts' as const },
+        expectedMessage: 'Maximum OTP attempts exceeded. Please request a new one.',
+      },
+      {
+        outcome: { status: 'invalid' as const, remainingAttempts: 3 },
+        expectedMessage: 'Invalid OTP. 3 attempt(s) remaining.',
+      },
+    ])(
+      'commits transaction and throws BadRequestException AFTER commit for outcome $outcome.status',
+      async ({ outcome, expectedMessage }) => {
+        const events: string[] = [];
+        dataSource.transaction.mockImplementation(
+          async (cb: (manager: EntityManager) => Promise<unknown>) => {
+            events.push('tx-start');
+            const txResult = await cb(txManager as unknown as EntityManager);
+            events.push('tx-commit');
+            return txResult;
+          },
+        );
+        otpService.verifyAndConsumeOtp.mockResolvedValue(outcome);
+
+        await expect(
+          service.verifyEmail({
+            email: 'john@example.com',
+            code: '000000',
+          }),
+        ).rejects.toThrow(new BadRequestException(expectedMessage));
+
+        expect(events).toEqual(['tx-start', 'tx-commit']);
+        expect(txManager.findOne).not.toHaveBeenCalled();
+        expect(txManager.save).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('resendVerification', () => {

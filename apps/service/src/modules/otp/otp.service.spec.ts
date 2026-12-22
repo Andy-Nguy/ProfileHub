@@ -1,4 +1,4 @@
-import { BadRequestException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
 import { OtpPurposeEnum } from '@profilehub/types';
 import { OtpCodeEntity } from '../../entities/otp-code.entity';
@@ -117,16 +117,17 @@ describe('OtpService', () => {
   });
 
   describe('verifyAndConsumeOtp', () => {
-    it('acquires pessimistic_write lock and marks OTP used on valid match inside transaction', async () => {
+    it('acquires pessimistic_write lock, marks OTP used, and returns verified outcome on valid match inside transaction', async () => {
       txRepo.findOne.mockResolvedValue(buildOtpRecord());
 
-      await service.verifyAndConsumeOtp(
+      const outcome = await service.verifyAndConsumeOtp(
         '  USER@Example.com ',
         '123456',
         OtpPurposeEnum.REGISTER,
         entityManager as unknown as EntityManager,
       );
 
+      expect(outcome).toEqual({ status: 'verified' });
       expect(entityManager.getRepository).toHaveBeenCalledWith(OtpCodeEntity);
       expect(txRepo.findOne).toHaveBeenCalledWith({
         where: { email: 'user@example.com', purpose: OtpPurposeEnum.REGISTER, isUsed: false },
@@ -141,8 +142,13 @@ describe('OtpService', () => {
     it('does not request pessimistic_write lock when no EntityManager is passed', async () => {
       defaultRepo.findOne.mockResolvedValue(buildOtpRecord());
 
-      await service.verifyAndConsumeOtp('user@example.com', '123456', OtpPurposeEnum.REGISTER);
+      const outcome = await service.verifyAndConsumeOtp(
+        'user@example.com',
+        '123456',
+        OtpPurposeEnum.REGISTER,
+      );
 
+      expect(outcome).toEqual({ status: 'verified' });
       expect(defaultRepo.findOne).toHaveBeenCalledWith({
         where: { email: 'user@example.com', purpose: OtpPurposeEnum.REGISTER, isUsed: false },
         order: { createdAt: 'DESC' },
@@ -150,66 +156,63 @@ describe('OtpService', () => {
       expect(defaultRepo.update).toHaveBeenCalledWith('otp-id-1', { isUsed: true });
     });
 
-    it('increments attemptCount on wrong code without marking OTP used', async () => {
+    it('increments attemptCount and returns invalid outcome without throwing on wrong code', async () => {
       jest.spyOn(otpHelper, 'verifyOtp').mockResolvedValue(false);
       txRepo.findOne.mockResolvedValue(buildOtpRecord({ attemptCount: 1 }));
 
-      await expect(
-        service.verifyAndConsumeOtp(
-          'user@example.com',
-          '000000',
-          OtpPurposeEnum.REGISTER,
-          entityManager as unknown as EntityManager,
-        ),
-      ).rejects.toThrow(BadRequestException);
+      const outcome = await service.verifyAndConsumeOtp(
+        'user@example.com',
+        '000000',
+        OtpPurposeEnum.REGISTER,
+        entityManager as unknown as EntityManager,
+      );
 
+      expect(outcome).toEqual({ status: 'invalid', remainingAttempts: 3 });
       expect(txRepo.increment).toHaveBeenCalledWith({ id: 'otp-id-1' }, 'attemptCount', 1);
       expect(txRepo.update).not.toHaveBeenCalled();
     });
 
-    it('marks OTP as used when expired', async () => {
+    it('marks OTP as used and returns expired outcome without throwing when expired', async () => {
       txRepo.findOne.mockResolvedValue(
         buildOtpRecord({ expiresAt: new Date(Date.now() - 60_000) }),
       );
 
-      await expect(
-        service.verifyAndConsumeOtp(
-          'user@example.com',
-          '123456',
-          OtpPurposeEnum.REGISTER,
-          entityManager as unknown as EntityManager,
-        ),
-      ).rejects.toThrow('OTP has expired. Please request a new one.');
+      const outcome = await service.verifyAndConsumeOtp(
+        'user@example.com',
+        '123456',
+        OtpPurposeEnum.REGISTER,
+        entityManager as unknown as EntityManager,
+      );
 
+      expect(outcome).toEqual({ status: 'expired' });
       expect(txRepo.update).toHaveBeenCalledWith('otp-id-1', { isUsed: true });
     });
 
-    it('marks OTP as used when max attempts exceeded', async () => {
+    it('marks OTP as used and returns max_attempts outcome without throwing when max attempts exceeded', async () => {
       txRepo.findOne.mockResolvedValue(buildOtpRecord({ attemptCount: 5 }));
 
-      await expect(
-        service.verifyAndConsumeOtp(
-          'user@example.com',
-          '123456',
-          OtpPurposeEnum.REGISTER,
-          entityManager as unknown as EntityManager,
-        ),
-      ).rejects.toThrow('Maximum OTP attempts exceeded. Please request a new one.');
+      const outcome = await service.verifyAndConsumeOtp(
+        'user@example.com',
+        '123456',
+        OtpPurposeEnum.REGISTER,
+        entityManager as unknown as EntityManager,
+      );
 
+      expect(outcome).toEqual({ status: 'max_attempts' });
       expect(txRepo.update).toHaveBeenCalledWith('otp-id-1', { isUsed: true });
     });
 
-    it('throws BadRequestException when no active OTP exists', async () => {
+    it('returns not_found outcome without throwing when no active OTP exists', async () => {
       txRepo.findOne.mockResolvedValue(null);
 
-      await expect(
-        service.verifyAndConsumeOtp(
-          'user@example.com',
-          '123456',
-          OtpPurposeEnum.REGISTER,
-          entityManager as unknown as EntityManager,
-        ),
-      ).rejects.toThrow('No active OTP found. Please request a new one.');
+      const outcome = await service.verifyAndConsumeOtp(
+        'user@example.com',
+        '123456',
+        OtpPurposeEnum.REGISTER,
+        entityManager as unknown as EntityManager,
+      );
+
+      expect(outcome).toEqual({ status: 'not_found' });
     });
   });
 });

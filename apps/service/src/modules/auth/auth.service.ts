@@ -14,7 +14,7 @@ import { AppEventEnum } from '../../events/app-events.types';
 import { EventsService } from '../../events/events.service';
 import { UserService } from '../user/user.service';
 import { UsersRepository } from '../user/repositories/users.repository';
-import { OTP_EXPIRY_MINUTES, OtpService } from '../otp/otp.service';
+import { OTP_EXPIRY_MINUTES, OtpService, OtpVerificationOutcome } from '../otp/otp.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 
 import { hashPassword, verifyPassword } from '../../shared/helpers';
@@ -116,6 +116,23 @@ export class AuthService {
     };
   }
 
+  private throwForOtpOutcome(
+    outcome: Exclude<OtpVerificationOutcome, { status: 'verified' }>,
+  ): never {
+    switch (outcome.status) {
+      case 'not_found':
+        throw new BadRequestException('No active OTP found. Please request a new one.');
+      case 'expired':
+        throw new BadRequestException('OTP has expired. Please request a new one.');
+      case 'max_attempts':
+        throw new BadRequestException('Maximum OTP attempts exceeded. Please request a new one.');
+      case 'invalid':
+        throw new BadRequestException(
+          `Invalid OTP. ${outcome.remainingAttempts} attempt(s) remaining.`,
+        );
+    }
+  }
+
   // ── VERIFY EMAIL ────────────────────────────────────────────────────
 
   /**
@@ -123,9 +140,10 @@ export class AuthService {
    *
    * Uses a single database transaction to ensure atomicity:
    * - Verify/consume OTP (with pessimistic_write lock)
-   * - Activate user
-   * - Create profile
-   * If any step fails, the entire transaction rolls back and the OTP is not consumed.
+   * - On failed OTP check (invalid/expired/max_attempts/not_found), return outcome
+   *   so attempt_count / is_used updates commit before throwing BadRequestException
+   * - On verified OTP, activate user + create profile in the same transaction;
+   *   if either fails, the entire transaction rolls back and the OTP is not consumed.
    */
   async verifyEmail(dto: VerifyEmailDto): Promise<MessageResponseDto> {
     const email = this.normalizeEmail(dto.email);
@@ -133,8 +151,17 @@ export class AuthService {
 
     let verifiedUserId: string | undefined;
 
-    await this.dataSource.transaction(async (manager) => {
-      await this.otpService.verifyAndConsumeOtp(email, dto.code, OtpPurposeEnum.REGISTER, manager);
+    const { otpOutcome } = await this.dataSource.transaction(async (manager) => {
+      const outcome = await this.otpService.verifyAndConsumeOtp(
+        email,
+        dto.code,
+        OtpPurposeEnum.REGISTER,
+        manager,
+      );
+
+      if (outcome.status !== 'verified') {
+        return { otpOutcome: outcome };
+      }
 
       const user = await manager.findOne(User, {
         where: { email },
@@ -161,7 +188,13 @@ export class AuthService {
       });
       const createdProfile = await manager.save(profile);
       this.logger.debug('Profile created in transaction', { profileId: createdProfile.id });
+
+      return { otpOutcome: outcome };
     });
+
+    if (otpOutcome.status !== 'verified') {
+      this.throwForOtpOutcome(otpOutcome);
+    }
 
     this.logger.debug('Email verification transaction completed', { userId: verifiedUserId });
 

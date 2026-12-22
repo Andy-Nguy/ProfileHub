@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { OtpPurposeEnum } from '@profilehub/types';
@@ -7,6 +7,13 @@ import { generateOtp, hashOtp, verifyOtp } from '../../shared/helpers';
 
 export const OTP_EXPIRY_MINUTES = 5;
 const MAX_OTP_ATTEMPTS = 5;
+
+export type OtpVerificationOutcome =
+  | { status: 'verified' }
+  | { status: 'not_found' }
+  | { status: 'expired' }
+  | { status: 'max_attempts' }
+  | { status: 'invalid'; remainingAttempts: number };
 
 @Injectable()
 export class OtpService {
@@ -61,22 +68,23 @@ export class OtpService {
   }
 
   /**
-   * Verify an OTP code against stored hashes.
+   * Verify an OTP code against stored hashes and return a discriminated outcome.
    *
    * Security checks:
    * 1. Find the latest unused OTP for email+purpose (with pessimistic_write lock inside tx)
-   * 2. Reject if expired
-   * 3. Reject if max attempts exceeded (brute-force protection)
-   * 4. Use bcrypt.compare for constant-time comparison
-   * 5. Increment attempt_count on failure
-   * 6. Mark as used on success
+   * 2. Return 'not_found' if absent
+   * 3. Mark used and return 'expired' if expired
+   * 4. Mark used and return 'max_attempts' if brute-force limit reached
+   * 5. Use bcrypt.compare for constant-time comparison
+   * 6. Increment attempt_count and return 'invalid' on mismatch (caller commits before throwing!)
+   * 7. Mark as used and return 'verified' on success
    */
   async verifyAndConsumeOtp(
     email: string,
     code: string,
     purpose: OtpPurposeEnum,
     entityManager?: EntityManager,
-  ): Promise<void> {
+  ): Promise<OtpVerificationOutcome> {
     const normalizedEmail = this.normalizeEmail(email);
     const repo = this.getRepository(entityManager);
 
@@ -87,34 +95,35 @@ export class OtpService {
     });
 
     if (!otpRecord) {
-      throw new BadRequestException('No active OTP found. Please request a new one.');
+      return { status: 'not_found' };
     }
 
     // Check expiry
     if (new Date() > otpRecord.expiresAt) {
       // Mark expired OTP as used to prevent further attempts
       await repo.update(otpRecord.id, { isUsed: true });
-      throw new BadRequestException('OTP has expired. Please request a new one.');
+      return { status: 'expired' };
     }
 
     // Brute-force protection: max 5 attempts
     if (otpRecord.attemptCount >= MAX_OTP_ATTEMPTS) {
       await repo.update(otpRecord.id, { isUsed: true });
-      throw new BadRequestException('Maximum OTP attempts exceeded. Please request a new one.');
+      return { status: 'max_attempts' };
     }
 
     // Constant-time comparison via bcrypt
     const isValid = await verifyOtp(code, otpRecord.codeHash);
 
     if (!isValid) {
-      // Increment attempt counter
+      // Increment attempt counter — return outcome so caller commits before throwing
       await repo.increment({ id: otpRecord.id }, 'attemptCount', 1);
 
-      const remaining = MAX_OTP_ATTEMPTS - otpRecord.attemptCount - 1;
-      throw new BadRequestException(`Invalid OTP. ${remaining} attempt(s) remaining.`);
+      const remainingAttempts = Math.max(0, MAX_OTP_ATTEMPTS - otpRecord.attemptCount - 1);
+      return { status: 'invalid', remainingAttempts };
     }
 
     // Mark OTP as used (consumed)
     await repo.update(otpRecord.id, { isUsed: true });
+    return { status: 'verified' };
   }
 }
