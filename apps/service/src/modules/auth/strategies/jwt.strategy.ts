@@ -11,9 +11,9 @@ import { RefreshTokenEntity } from '../../../entities/refresh-token.entity';
  * JWT payload shape embedded in access tokens.
  */
 export interface JwtPayload {
-  sub: string;   // user ID
-  role: string;  // user role
-  jti: string;   // JWT ID
+  sub: string; // user ID
+  role: string; // user role
+  jti: string; // JWT ID
 }
 
 /**
@@ -61,8 +61,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     // races login (or React Strict Mode double-mount) immediately 401s /auth/me
     // and the client kicks the user out. Logout / reuse do not set lineage.
     if (session.isRevoked) {
-      const rotated =
-        session.revokedReason === 'rotated' || !!session.replacedByJti;
+      const rotated = session.revokedReason === 'rotated' || !!session.replacedByJti;
       if (!rotated) {
         throw new UnauthorizedException('Session expired or revoked');
       }

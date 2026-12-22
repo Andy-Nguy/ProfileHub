@@ -117,9 +117,7 @@ export class ProfileRepository {
     return this.buildFullProfileQuery().andWhere('u.username = :username', { username }).getOne();
   }
 
-  async findDiscoveryProfiles(
-    query: DiscoveryQueryDto,
-  ): Promise<[ProfileEntity[], number]> {
+  async findDiscoveryProfiles(query: DiscoveryQueryDto): Promise<[ProfileEntity[], number]> {
     const { page = 1, limit = 20, search } = query;
     const qb = this.profileRepo
       .createQueryBuilder('p')

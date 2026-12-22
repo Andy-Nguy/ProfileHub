@@ -19,9 +19,7 @@ export class ApiError extends Error {
 export const getErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
     const errorMessage = error.response?.data?.message || error.message;
-    return Array.isArray(errorMessage)
-      ? errorMessage.join(', ')
-      : errorMessage || 'Unknown Error';
+    return Array.isArray(errorMessage) ? errorMessage.join(', ') : errorMessage || 'Unknown Error';
   }
   return 'Unknown Error';
 };
@@ -43,10 +41,7 @@ export function setPendingAccessToken(token: string | null) {
 const MAX_REFRESH_RACE_RETRIES = 3;
 
 function isRefreshRace(data: any): boolean {
-  return (
-    data?.code === 'REFRESH_RACE' ||
-    data?.message?.code === 'REFRESH_RACE'
-  );
+  return data?.code === 'REFRESH_RACE' || data?.message?.code === 'REFRESH_RACE';
 }
 
 async function doRefreshOnce(retryCount = 0): Promise<string> {
@@ -61,13 +56,10 @@ async function doRefreshOnce(retryCount = 0): Promise<string> {
       await new Promise((resolve) => setTimeout(resolve, 200));
       return doRefreshOnce(retryCount + 1);
     }
-    throw new ApiError(
-      (typeof data?.message === 'string' && data.message) || 'Refresh race',
-      {
-        status: 409,
-        data,
-      },
-    );
+    throw new ApiError((typeof data?.message === 'string' && data.message) || 'Refresh race', {
+      status: 409,
+      data,
+    });
   }
 
   if (!response.ok) {
@@ -164,19 +156,14 @@ class ApiClient {
    * Core fetch with 401 → refresh → retry.
    * Does not hard-redirect to /login; AuthProvider / ProtectedRoute own that.
    */
-  private async requestWithRetry<T>(
-    url: string,
-    method: string,
-    body?: any,
-  ): Promise<{ data: T }> {
+  private async requestWithRetry<T>(url: string, method: string, body?: any): Promise<{ data: T }> {
     const isAuthEndpoint =
       url.includes('/auth/refresh') ||
       url.includes('/auth/login') ||
       url.includes('/auth/register') ||
       url.includes('/auth/verify-email');
 
-    const makeRequest = () =>
-      fetch(`${this.baseUrl}${url}`, this.buildFetchOptions(method, body));
+    const makeRequest = () => fetch(`${this.baseUrl}${url}`, this.buildFetchOptions(method, body));
 
     let response = await makeRequest();
 

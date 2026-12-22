@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OtpCodeEntity, OtpPurpose } from '../../entities/otp-code.entity';
@@ -27,10 +23,7 @@ export class OtpService {
    */
   async createOtp(email: string, purpose: OtpPurpose): Promise<string> {
     // Invalidate any previously active OTPs for this email+purpose
-    await this.otpRepo.update(
-      { email, purpose, isUsed: false },
-      { isUsed: true },
-    );
+    await this.otpRepo.update({ email, purpose, isUsed: false }, { isUsed: true });
 
     const rawOtp = generateOtp();
     const codeHash = await hashOtp(rawOtp);
@@ -62,11 +55,7 @@ export class OtpService {
    * 5. Increment attempt_count on failure
    * 6. Mark as used on success
    */
-  async verifyAndConsumeOtp(
-    email: string,
-    code: string,
-    purpose: OtpPurpose,
-  ): Promise<void> {
+  async verifyAndConsumeOtp(email: string, code: string, purpose: OtpPurpose): Promise<void> {
     const otpRecord = await this.otpRepo.findOne({
       where: { email, purpose, isUsed: false },
       order: { createdAt: 'DESC' },
@@ -86,9 +75,7 @@ export class OtpService {
     // Brute-force protection: max 5 attempts
     if (otpRecord.attemptCount >= MAX_OTP_ATTEMPTS) {
       await this.otpRepo.update(otpRecord.id, { isUsed: true });
-      throw new BadRequestException(
-        'Maximum OTP attempts exceeded. Please request a new one.',
-      );
+      throw new BadRequestException('Maximum OTP attempts exceeded. Please request a new one.');
     }
 
     // Constant-time comparison via bcrypt
@@ -99,9 +86,7 @@ export class OtpService {
       await this.otpRepo.increment({ id: otpRecord.id }, 'attemptCount', 1);
 
       const remaining = MAX_OTP_ATTEMPTS - otpRecord.attemptCount - 1;
-      throw new BadRequestException(
-        `Invalid OTP. ${remaining} attempt(s) remaining.`,
-      );
+      throw new BadRequestException(`Invalid OTP. ${remaining} attempt(s) remaining.`);
     }
 
     // Mark OTP as used (consumed)

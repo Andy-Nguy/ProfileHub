@@ -29,14 +29,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@profilehub/types': path.resolve(
-        __dirname,
-        '../../libs/shared/types/types.ts',
-      ),
-      '@profilehub/ui': path.resolve(
-        __dirname,
-        '../../libs/shared/ui/src/index.ts',
-      ),
+      '@profilehub/types': path.resolve(__dirname, '../../libs/shared/types/types.ts'),
+      '@profilehub/ui': path.resolve(__dirname, '../../libs/shared/ui/src/index.ts'),
     },
   },
 });

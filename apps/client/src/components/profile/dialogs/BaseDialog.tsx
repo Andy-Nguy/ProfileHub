@@ -12,7 +12,9 @@ export const BaseDialog: React.FC<BaseDialogProps> = ({ isOpen, onClose, title, 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
     else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [isOpen]);
 
   return (
@@ -49,9 +51,7 @@ export const BaseDialog: React.FC<BaseDialogProps> = ({ isOpen, onClose, title, 
                   <span className="material-symbols-outlined">close</span>
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-                {children}
-              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">{children}</div>
             </motion.div>
           </motion.div>
         </>

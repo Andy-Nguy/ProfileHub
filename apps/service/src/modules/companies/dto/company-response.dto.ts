@@ -16,4 +16,3 @@ export class CompanyResponseDto {
   @ApiProperty()
   createdAt: string;
 }
-

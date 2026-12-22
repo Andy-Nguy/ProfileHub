@@ -6,7 +6,9 @@ export const companiesAPI = {
   searchCompanies: async (query: string): Promise<ICompany[]> => {
     if (!query) return [];
     try {
-      const response = await apiClient.get<ICompany[]>(`/companies/search?q=${encodeURIComponent(query)}`);
+      const response = await apiClient.get<ICompany[]>(
+        `/companies/search?q=${encodeURIComponent(query)}`,
+      );
       return response.data;
     } catch (error) {
       // Search usually doesn't show error toast to avoid noise, but we follow the style
@@ -15,7 +17,11 @@ export const companiesAPI = {
     }
   },
 
-  createCompany: async (data: { name: string; domain?: string; file?: File }): Promise<ICompany> => {
+  createCompany: async (data: {
+    name: string;
+    domain?: string;
+    file?: File;
+  }): Promise<ICompany> => {
     try {
       const formData = new FormData();
       formData.append('name', data.name);

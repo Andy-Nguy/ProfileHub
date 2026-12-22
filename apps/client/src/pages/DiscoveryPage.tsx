@@ -20,14 +20,12 @@ export const DiscoveryPage: React.FC = () => {
 
   const filtered = data?.items ?? [];
 
-
   return (
     <>
       {/* Main Content */}
       <main className="flex-1 md:ml-72 flex flex-col min-h-[calc(100vh-64px)]">
         <div className="flex-1 bg-surface py-[32px] px-[16px] md:px-gutter">
           <div className="max-w-[1280px] mx-auto">
-
             {/* ── Header + Search ─────────────── */}
             <motion.div
               className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6"
@@ -83,7 +81,10 @@ export const DiscoveryPage: React.FC = () => {
                     {/* Avatar + Name */}
                     <div className="flex items-center gap-4">
                       <img
-                        src={profile.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=6366f1&color=fff&size=150`}
+                        src={
+                          profile.avatarUrl ||
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=6366f1&color=fff&size=150`
+                        }
                         alt={profile.displayName}
                         className="w-16 h-16 rounded-full object-cover shadow-sm"
                       />

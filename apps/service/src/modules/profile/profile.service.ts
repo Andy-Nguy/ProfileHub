@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import {
   UpdateOnboardingDto,
   UpdateProfileDto,
@@ -31,9 +26,7 @@ export class ProfileService {
 
   constructor(private readonly profileRepository: ProfileRepository) {}
 
-  private async getRequiredProfileByUserId(
-    userId: string,
-  ): Promise<ProfileEntity> {
+  private async getRequiredProfileByUserId(userId: string): Promise<ProfileEntity> {
     const profile = await this.profileRepository.findProfileByUserId(userId);
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -60,15 +53,11 @@ export class ProfileService {
     const user = await this.profileRepository.getUserFullProfile(userId);
 
     if (!user || !user.profile) {
-      this.logger.debug(
-        `Full profile query returned null for user ID: ${userId}`,
-      );
+      this.logger.debug(`Full profile query returned null for user ID: ${userId}`);
       throw new NotFoundException(`Profile for user ${userId} not found`);
     }
 
-    const { completionPercent, needsOnboarding } = this.calculateCompletion(
-      user.profile,
-    );
+    const { completionPercent, needsOnboarding } = this.calculateCompletion(user.profile);
     return toProfileResponseDto(user.profile, {
       username: user.username,
       completionPercent,
@@ -78,19 +67,14 @@ export class ProfileService {
 
   async getProfileByProfileId(profileId: string): Promise<ProfileResponseDto> {
     this.logger.debug(`Fetching full profile by profile ID: ${profileId}`);
-    const user =
-      await this.profileRepository.getFullProfileByProfileId(profileId);
+    const user = await this.profileRepository.getFullProfileByProfileId(profileId);
 
     if (!user || !user.profile) {
-      this.logger.debug(
-        `Full profile query returned null for profile ID: ${profileId}`,
-      );
+      this.logger.debug(`Full profile query returned null for profile ID: ${profileId}`);
       throw new NotFoundException(`Profile ${profileId} not found`);
     }
 
-    const { completionPercent, needsOnboarding } = this.calculateCompletion(
-      user.profile,
-    );
+    const { completionPercent, needsOnboarding } = this.calculateCompletion(user.profile);
     return toProfileResponseDto(user.profile, {
       username: user.username,
       completionPercent,
@@ -100,19 +84,14 @@ export class ProfileService {
 
   async getProfileByUsername(username: string): Promise<ProfileResponseDto> {
     this.logger.debug(`Fetching full profile by username: ${username}`);
-    const user =
-      await this.profileRepository.getFullProfileByUsername(username);
+    const user = await this.profileRepository.getFullProfileByUsername(username);
 
     if (!user || !user.profile) {
-      this.logger.debug(
-        `Full profile query returned null for username: ${username}`,
-      );
+      this.logger.debug(`Full profile query returned null for username: ${username}`);
       throw new NotFoundException(`Profile for user @${username} not found`);
     }
 
-    const { completionPercent, needsOnboarding } = this.calculateCompletion(
-      user.profile,
-    );
+    const { completionPercent, needsOnboarding } = this.calculateCompletion(user.profile);
     return toProfileResponseDto(user.profile, {
       username: user.username,
       completionPercent,
@@ -120,23 +99,17 @@ export class ProfileService {
     });
   }
 
-  async getDiscoveryFeed(
-    query: DiscoveryQueryDto,
-  ): Promise<DiscoveryFeedResponseDto> {
+  async getDiscoveryFeed(query: DiscoveryQueryDto): Promise<DiscoveryFeedResponseDto> {
     const { page = 1, limit = 20 } = query;
     this.logger.debug(`Fetching discovery feed profiles`, { query });
-    const [profiles, total] =
-      await this.profileRepository.findDiscoveryProfiles(query);
+    const [profiles, total] = await this.profileRepository.findDiscoveryProfiles(query);
     return toDiscoveryFeedResponseDto(profiles, total, page, limit);
   }
 
-  async getOnboardingStatus(
-    userId: string,
-  ): Promise<OnboardingStatusResponseDto> {
+  async getOnboardingStatus(userId: string): Promise<OnboardingStatusResponseDto> {
     this.logger.debug(`Calculating onboarding status for user ID: ${userId}`);
     const profile = await this.profileRepository.findProfileByUserId(userId);
-    const { completionPercent, needsOnboarding } =
-      this.calculateCompletion(profile);
+    const { completionPercent, needsOnboarding } = this.calculateCompletion(profile);
 
     this.logger.debug(`Onboarding status details computed`, {
       userId,
@@ -163,10 +136,7 @@ export class ProfileService {
   }
 
   // ── BASIC PROFILE UPDATE ──────────────────────────────────────────
-  async upsertProfile(
-    userId: string,
-    dto: UpdateProfileDto,
-  ): Promise<ProfileResponseDto> {
+  async upsertProfile(userId: string, dto: UpdateProfileDto): Promise<ProfileResponseDto> {
     this.logger.debug(`Upserting basic profile fields for user ID: ${userId}`, {
       dto,
     });
@@ -183,16 +153,11 @@ export class ProfileService {
       }).filter(([, value]) => value !== undefined),
     );
 
-    const profile = await this.profileRepository.upsertProfileFields(
-      userId,
-      payload,
-    );
-    const { completionPercent, needsOnboarding } =
-      this.calculateCompletion(profile);
-    this.logger.debug(
-      `Basic profile fields upserted successfully for user ID: ${userId}`,
-      { profileId: profile.id },
-    );
+    const profile = await this.profileRepository.upsertProfileFields(userId, payload);
+    const { completionPercent, needsOnboarding } = this.calculateCompletion(profile);
+    this.logger.debug(`Basic profile fields upserted successfully for user ID: ${userId}`, {
+      profileId: profile.id,
+    });
     return toProfileResponseDto(profile, {
       completionPercent,
       needsOnboarding,
@@ -204,32 +169,19 @@ export class ProfileService {
   async createSkill(userId: string, dto: SkillDto): Promise<SuccessResponse> {
     this.logger.debug(`Creating new skill for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    if (
-      await this.profileRepository.existsSkillByNormalizedName(
-        profile.id,
-        dto.name,
-      )
-    ) {
+    if (await this.profileRepository.existsSkillByNormalizedName(profile.id, dto.name)) {
       throw new ConflictException('Skill already exists');
     }
     await this.profileRepository.createSkill(profile.id, dto);
     return { success: true };
   }
 
-  async updateSkill(
-    userId: string,
-    skillId: string,
-    dto: SkillDto,
-  ): Promise<SuccessResponse> {
+  async updateSkill(userId: string, skillId: string, dto: SkillDto): Promise<SuccessResponse> {
     this.logger.debug(`Updating skill ID: ${skillId} for user ID: ${userId}`, {
       dto,
     });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const skill = await this.profileRepository.updateSkill(
-      profile.id,
-      skillId,
-      dto,
-    );
+    const skill = await this.profileRepository.updateSkill(profile.id, skillId, dto);
     if (!skill) {
       throw new NotFoundException('Skill not found');
     }
@@ -239,10 +191,7 @@ export class ProfileService {
   async deleteSkill(userId: string, skillId: string): Promise<void> {
     this.logger.debug(`Deleting skill ID: ${skillId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
-    const deleted = await this.profileRepository.deleteSkill(
-      profile.id,
-      skillId,
-    );
+    const deleted = await this.profileRepository.deleteSkill(profile.id, skillId);
     if (!deleted) {
       throw new NotFoundException('Skill not found');
     }
@@ -250,10 +199,7 @@ export class ProfileService {
 
   // ── CV SECTION CRUD: EXPERIENCE ───────────────────────────────────
 
-  async createExperience(
-    userId: string,
-    dto: ExperienceDto,
-  ): Promise<SuccessResponse> {
+  async createExperience(userId: string, dto: ExperienceDto): Promise<SuccessResponse> {
     this.logger.debug(`Creating new experience for user ID: ${userId}`, {
       dto,
     });
@@ -267,16 +213,9 @@ export class ProfileService {
     expId: string,
     dto: ExperienceDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(
-      `Updating experience ID: ${expId} for user ID: ${userId}`,
-      { dto },
-    );
+    this.logger.debug(`Updating experience ID: ${expId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const exp = await this.profileRepository.updateExperience(
-      profile.id,
-      expId,
-      dto,
-    );
+    const exp = await this.profileRepository.updateExperience(profile.id, expId, dto);
     if (!exp) {
       throw new NotFoundException('Experience not found');
     }
@@ -284,14 +223,9 @@ export class ProfileService {
   }
 
   async deleteExperience(userId: string, expId: string): Promise<void> {
-    this.logger.debug(
-      `Deleting experience ID: ${expId} for user ID: ${userId}`,
-    );
+    this.logger.debug(`Deleting experience ID: ${expId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
-    const deleted = await this.profileRepository.deleteExperience(
-      profile.id,
-      expId,
-    );
+    const deleted = await this.profileRepository.deleteExperience(profile.id, expId);
     if (!deleted) {
       throw new NotFoundException('Experience not found');
     }
@@ -299,10 +233,7 @@ export class ProfileService {
 
   // ── CV SECTION CRUD: EDUCATION ────────────────────────────────────
 
-  async createEducation(
-    userId: string,
-    dto: EducationDto,
-  ): Promise<SuccessResponse> {
+  async createEducation(userId: string, dto: EducationDto): Promise<SuccessResponse> {
     this.logger.debug(`Creating new education for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
     await this.profileRepository.createEducation(profile.id, dto);
@@ -314,16 +245,9 @@ export class ProfileService {
     eduId: string,
     dto: EducationDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(
-      `Updating education ID: ${eduId} for user ID: ${userId}`,
-      { dto },
-    );
+    this.logger.debug(`Updating education ID: ${eduId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const edu = await this.profileRepository.updateEducation(
-      profile.id,
-      eduId,
-      dto,
-    );
+    const edu = await this.profileRepository.updateEducation(profile.id, eduId, dto);
     if (!edu) {
       throw new NotFoundException('Education not found');
     }
@@ -333,10 +257,7 @@ export class ProfileService {
   async deleteEducation(userId: string, eduId: string): Promise<void> {
     this.logger.debug(`Deleting education ID: ${eduId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
-    const deleted = await this.profileRepository.deleteEducation(
-      profile.id,
-      eduId,
-    );
+    const deleted = await this.profileRepository.deleteEducation(profile.id, eduId);
     if (!deleted) {
       throw new NotFoundException('Education not found');
     }
@@ -344,23 +265,13 @@ export class ProfileService {
 
   // ── CV SECTION CRUD: SOCIAL LINK ──────────────────────────────────
 
-  async createSocialLink(
-    userId: string,
-    dto: SocialLinkDto,
-  ): Promise<SuccessResponse> {
+  async createSocialLink(userId: string, dto: SocialLinkDto): Promise<SuccessResponse> {
     this.logger.debug(`Creating new social link for user ID: ${userId}`, {
       dto,
     });
     const profile = await this.getRequiredProfileByUserId(userId);
-    if (
-      await this.profileRepository.existsSocialLinkByPlatform(
-        profile.id,
-        dto.platform,
-      )
-    ) {
-      throw new ConflictException(
-        'Social link for this platform already exists',
-      );
+    if (await this.profileRepository.existsSocialLinkByPlatform(profile.id, dto.platform)) {
+      throw new ConflictException('Social link for this platform already exists');
     }
     await this.profileRepository.createSocialLink(profile.id, dto);
     return { success: true };
@@ -371,16 +282,9 @@ export class ProfileService {
     linkId: string,
     dto: SocialLinkDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(
-      `Updating social link ID: ${linkId} for user ID: ${userId}`,
-      { dto },
-    );
+    this.logger.debug(`Updating social link ID: ${linkId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const sl = await this.profileRepository.updateSocialLink(
-      profile.id,
-      linkId,
-      dto,
-    );
+    const sl = await this.profileRepository.updateSocialLink(profile.id, linkId, dto);
     if (!sl) {
       throw new NotFoundException('Social link not found');
     }
@@ -388,14 +292,9 @@ export class ProfileService {
   }
 
   async deleteSocialLink(userId: string, linkId: string): Promise<void> {
-    this.logger.debug(
-      `Deleting social link ID: ${linkId} for user ID: ${userId}`,
-    );
+    this.logger.debug(`Deleting social link ID: ${linkId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
-    const deleted = await this.profileRepository.deleteSocialLink(
-      profile.id,
-      linkId,
-    );
+    const deleted = await this.profileRepository.deleteSocialLink(profile.id, linkId);
     if (!deleted) {
       throw new NotFoundException('Social link not found');
     }

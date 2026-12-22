@@ -56,15 +56,11 @@ export const OnboardingPage: React.FC = () => {
           <div className="flex justify-center mb-6">
             <Logo size="lg" to="/" />
           </div>
-          <span className="material-symbols-outlined text-primary text-6xl mb-4">
-            waving_hand
-          </span>
+          <span className="material-symbols-outlined text-primary text-6xl mb-4">waving_hand</span>
           <h1 className="font-display-md text-display-md text-on-surface font-bold mb-2">
             {t('profile:onboarding.title')}
           </h1>
-          <p className="text-on-surface-variant text-body-lg">
-            {t('profile:onboarding.subtitle')}
-          </p>
+          <p className="text-on-surface-variant text-body-lg">{t('profile:onboarding.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -83,13 +79,20 @@ export const OnboardingPage: React.FC = () => {
               />
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Math.random()}` })}
+                onClick={() =>
+                  setFormData({
+                    ...formData,
+                    avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Math.random()}`,
+                  })
+                }
                 className="absolute bottom-0 right-0 bg-primary text-on-primary p-2 rounded-full shadow-lg hover:bg-primary/90 transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">refresh</span>
               </button>
             </div>
-            <p className="text-sm text-on-surface-variant mt-3">{t('profile:onboarding.avatarHint')}</p>
+            <p className="text-sm text-on-surface-variant mt-3">
+              {t('profile:onboarding.avatarHint')}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-6">
@@ -116,31 +119,41 @@ export const OnboardingPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, visibility: VisibilityTypeEnum.PUBLIC })}
-                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${formData.visibility === VisibilityTypeEnum.PUBLIC
+                  onClick={() =>
+                    setFormData({ ...formData, visibility: VisibilityTypeEnum.PUBLIC })
+                  }
+                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${
+                    formData.visibility === VisibilityTypeEnum.PUBLIC
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-outline-variant text-on-surface-variant hover:border-outline'
-                    }`}
+                  }`}
                 >
                   <span className="material-symbols-outlined">public</span>
                   <div className="text-left">
                     <div className="font-bold">{t('profile:onboarding.visibilityPublic')}</div>
-                    <div className="text-xs opacity-70">{t('profile:onboarding.visibilityPublicHint')}</div>
+                    <div className="text-xs opacity-70">
+                      {t('profile:onboarding.visibilityPublicHint')}
+                    </div>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, visibility: VisibilityTypeEnum.PRIVATE })}
-                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${formData.visibility === VisibilityTypeEnum.PRIVATE
+                  onClick={() =>
+                    setFormData({ ...formData, visibility: VisibilityTypeEnum.PRIVATE })
+                  }
+                  className={`py-4 px-6 rounded-2xl border-2 transition-all flex items-center gap-3 ${
+                    formData.visibility === VisibilityTypeEnum.PRIVATE
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-outline-variant text-on-surface-variant hover:border-outline'
-                    }`}
+                  }`}
                 >
                   <span className="material-symbols-outlined">lock</span>
                   <div className="text-left">
                     <div className="font-bold">{t('profile:onboarding.visibilityPrivate')}</div>
-                    <div className="text-xs opacity-70">{t('profile:onboarding.visibilityPrivateHint')}</div>
+                    <div className="text-xs opacity-70">
+                      {t('profile:onboarding.visibilityPrivateHint')}
+                    </div>
                   </div>
                 </button>
               </div>

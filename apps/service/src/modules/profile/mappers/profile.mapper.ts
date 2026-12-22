@@ -61,9 +61,7 @@ export function toProfileResponseDto(
   };
 }
 
-export function toDiscoveryProfileDto(
-  profile: ProfileEntity,
-): DiscoveryProfileDto {
+export function toDiscoveryProfileDto(profile: ProfileEntity): DiscoveryProfileDto {
   return {
     id: profile.id,
     username: profile.user?.username ?? '',

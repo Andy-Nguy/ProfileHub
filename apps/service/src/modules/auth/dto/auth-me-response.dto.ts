@@ -47,4 +47,3 @@ export class AuthMeResponseDto {
   @ApiProperty({ type: () => AuthMeUserDto })
   user: AuthMeUserDto;
 }
-

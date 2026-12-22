@@ -23,11 +23,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CompaniesService } from './companies.service';
-import {
-  CompanyResponseDto,
-  CreateCompanyDto,
-  SearchCompaniesDto,
-} from './dto';
+import { CompanyResponseDto, CreateCompanyDto, SearchCompaniesDto } from './dto';
 import { CompanyMapper } from './mappers/company.mapper';
 
 @ApiTags('Companies')
@@ -42,9 +38,7 @@ export class CompaniesController {
   @Get('search')
   @ApiOperation({ summary: 'Search companies by name or domain' })
   @ApiResponse({ status: 200, type: [CompanyResponseDto] })
-  async search(
-    @Query() query: SearchCompaniesDto,
-  ): Promise<CompanyResponseDto[]> {
+  async search(@Query() query: SearchCompaniesDto): Promise<CompanyResponseDto[]> {
     const companies = await this.companiesService.search(query.q);
     return this.companyMapper.toResponseDtos(companies);
   }
@@ -84,11 +78,8 @@ export class CompaniesController {
   @ApiParam({ name: 'id', description: 'Company UUID' })
   @ApiResponse({ status: 200, type: CompanyResponseDto })
   @ApiResponse({ status: 404, description: 'Company not found' })
-  async getById(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<CompanyResponseDto> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<CompanyResponseDto> {
     const company = await this.companiesService.getById(id);
     return this.companyMapper.toResponseDto(company);
   }
 }
-

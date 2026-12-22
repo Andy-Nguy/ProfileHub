@@ -3,9 +3,9 @@ import { ILoginDto, IRegisterDto, IVerifyEmailDto } from '@profilehub/types';
 import { toast } from 'sonner';
 
 export const authAPI = {
-  login: async ({email, password}: ILoginDto) => {
+  login: async ({ email, password }: ILoginDto) => {
     try {
-      const response = await apiClient.post('/auth/login', {email, password});
+      const response = await apiClient.post('/auth/login', { email, password });
       toast.success('Login successful');
       return response.data;
     } catch (error) {
@@ -14,9 +14,9 @@ export const authAPI = {
     }
   },
 
-  register: async ({username, email, password}: IRegisterDto) => {
+  register: async ({ username, email, password }: IRegisterDto) => {
     try {
-      const response = await apiClient.post('/auth/register', {username, email, password});
+      const response = await apiClient.post('/auth/register', { username, email, password });
       toast.success('Registration successful');
       return response.data;
     } catch (error) {
@@ -25,9 +25,9 @@ export const authAPI = {
     }
   },
 
-  verifyEmail: async ({email, code}: IVerifyEmailDto) => {
+  verifyEmail: async ({ email, code }: IVerifyEmailDto) => {
     try {
-      const response = await apiClient.post('/auth/verify-email', {email, code});
+      const response = await apiClient.post('/auth/verify-email', { email, code });
       toast.success('Email verified successfully');
       return response.data;
     } catch (error) {

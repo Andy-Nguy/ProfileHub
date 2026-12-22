@@ -64,7 +64,7 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
     setLoading(true);
     try {
       await profileAPI.deleteSkill(id);
-      setSkills(prev => prev.filter(s => s.id !== id));
+      setSkills((prev) => prev.filter((s) => s.id !== id));
       onSuccess();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -73,20 +73,18 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
     }
   };
 
-  const filteredSkills = activeFilter === 'all'
-    ? skills
-    : skills.filter(s => s.category === activeFilter);
+  const filteredSkills =
+    activeFilter === 'all' ? skills : skills.filter((s) => s.category === activeFilter);
 
   // Count per category for filter badges
   const countByCategory = ALL_CATEGORIES.reduce<Record<string, number>>((acc, cat) => {
-    acc[cat] = skills.filter(s => s.category === cat).length;
+    acc[cat] = skills.filter((s) => s.category === cat).length;
     return acc;
   }, {});
 
   return (
     <BaseDialog isOpen={isOpen} onClose={onClose} title={t('dialogs.skills.title')}>
       <div className="space-y-5">
-
         {/* ── Add Skill Row ── */}
         <div className="space-y-3">
           {/* Name Input */}
@@ -122,7 +120,9 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
 
           {/* Category Selector */}
           <div>
-            <p className="text-xs font-medium text-on-surface-variant mb-2 uppercase tracking-wide">{t('dialogs.skills.categoryLabel')}</p>
+            <p className="text-xs font-medium text-on-surface-variant mb-2 uppercase tracking-wide">
+              {t('dialogs.skills.categoryLabel')}
+            </p>
             <div className="flex flex-wrap gap-2">
               {ALL_CATEGORIES.map((cat) => {
                 const cfg = SKILL_CATEGORY_CONFIG[cat];
@@ -132,13 +132,16 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-150
-                      ${isSelected
-                        ? 'bg-surface-variant border-outline text-on-surface ring-2 ring-primary ring-offset-1'
-                        : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface'
+                      ${
+                        isSelected
+                          ? 'bg-surface-variant border-outline text-on-surface ring-2 ring-primary ring-offset-1'
+                          : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface'
                       }
                     `}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>{cfg.icon}</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                      {cfg.icon}
+                    </span>
                     {t(cfg.labelKey)}
                   </button>
                 );
@@ -150,20 +153,23 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
         {/* ── Filter Bar ── */}
         {skills.length > 0 && (
           <div>
-            <p className="text-xs font-medium text-on-surface-variant mb-2 uppercase tracking-wide">{t('dialogs.skills.filterLabel')}</p>
+            <p className="text-xs font-medium text-on-surface-variant mb-2 uppercase tracking-wide">
+              {t('dialogs.skills.filterLabel')}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setActiveFilter('all')}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-all
-                  ${activeFilter === 'all'
-                    ? 'bg-primary text-on-primary border-primary'
-                    : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline'
+                  ${
+                    activeFilter === 'all'
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline'
                   }
                 `}
               >
                 {t('dialogs.skills.filterAll', { count: skills.length })}
               </button>
-              {ALL_CATEGORIES.filter(cat => countByCategory[cat] > 0).map(cat => {
+              {ALL_CATEGORIES.filter((cat) => countByCategory[cat] > 0).map((cat) => {
                 const cfg = SKILL_CATEGORY_CONFIG[cat];
                 const isActive = activeFilter === cat;
                 return (
@@ -171,13 +177,16 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
                     key={cat}
                     onClick={() => setActiveFilter(cat)}
                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border transition-all
-                      ${isActive
-                        ? 'bg-surface-variant border-outline text-on-surface'
-                        : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface'
+                      ${
+                        isActive
+                          ? 'bg-surface-variant border-outline text-on-surface'
+                          : 'bg-surface-container border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface'
                       }
                     `}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>{cfg.icon}</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>
+                      {cfg.icon}
+                    </span>
                     {t(cfg.labelKey)} ({countByCategory[cat]})
                   </button>
                 );
@@ -190,7 +199,9 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
         <div className="min-h-[100px] border border-outline-variant rounded-xl p-4">
           {filteredSkills.length === 0 ? (
             <p className="text-on-surface-variant text-sm text-center py-6">
-              {skills.length === 0 ? t('dialogs.skills.emptyAll') : t('dialogs.skills.emptyCategory')}
+              {skills.length === 0
+                ? t('dialogs.skills.emptyAll')
+                : t('dialogs.skills.emptyCategory')}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -205,7 +216,6 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
             </div>
           )}
         </div>
-
       </div>
     </BaseDialog>
   );

@@ -127,7 +127,10 @@ export class DiscoveryProfileDto implements IDiscoveryProfile {
   @ApiProperty()
   likesCount: number;
 
-  @ApiProperty({ type: 'array', items: { type: 'object', properties: { name: { type: 'string' } } } })
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object', properties: { name: { type: 'string' } } },
+  })
   skills: { name: string }[];
 }
 
@@ -149,4 +152,3 @@ export class SuccessResponseDto implements SuccessResponse {
   @ApiProperty({ example: true })
   success: boolean;
 }
-

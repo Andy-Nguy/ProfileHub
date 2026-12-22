@@ -37,7 +37,8 @@ export const SideNav: React.FC<SideNavProps> = ({ user }) => {
   useEffect(() => {
     if (isAuthenticated) {
       setProfileLoading(true);
-      profileAPI.getMyProfile()
+      profileAPI
+        .getMyProfile()
         .then((data) => {
           setProfile(data);
         })
@@ -108,7 +109,10 @@ export const SideNav: React.FC<SideNavProps> = ({ user }) => {
                   {workspaceName}
                 </h2>
 
-                <p className="text-xs text-on-surface-variant font-semibold tracking-wide truncate mt-1 flex items-center" title={userName}>
+                <p
+                  className="text-xs text-on-surface-variant font-semibold tracking-wide truncate mt-1 flex items-center"
+                  title={userName}
+                >
                   <span className="text-secondary select-none font-bold text-sm">@</span>
                   <span className="opacity-90">{userName.replace(/\s+/g, '')}</span>
                 </p>
@@ -129,10 +133,11 @@ export const SideNav: React.FC<SideNavProps> = ({ user }) => {
             <Link
               key={item.to}
               to={item.to}
-              className={`rounded-full mx-2 flex items-center px-4 py-3 group transition-all ${isActive
-                ? 'bg-secondary-container text-on-secondary-container'
-                : 'text-on-surface-variant hover:bg-surface-container-high'
-                }`}
+              className={`rounded-full mx-2 flex items-center px-4 py-3 group transition-all ${
+                isActive
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:bg-surface-container-high'
+              }`}
             >
               <span className="material-symbols-outlined mr-3">{item.icon}</span>
               <span className="font-label-lg text-label-lg">{t(item.labelKey)}</span>
@@ -147,7 +152,9 @@ export const SideNav: React.FC<SideNavProps> = ({ user }) => {
           className="w-full bg-primary text-on-primary font-label-lg text-label-lg py-3 rounded-full hover:bg-surface-tint transition-colors shadow-sm flex items-center justify-center gap-2"
           style={{ boxShadow: '0 1px 3px 0 rgba(0,0,0,.1)' }}
         >
-          <span className="material-symbols-outlined text-sm" style={{ fontSize: '18px' }}>share</span>
+          <span className="material-symbols-outlined text-sm" style={{ fontSize: '18px' }}>
+            share
+          </span>
           {t('nav.sharePortfolio')}
         </button>
       </div>

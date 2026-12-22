@@ -10,5 +10,3 @@ export class SearchCompaniesDto {
   @Transform(({ value }) => value?.trim())
   q: string;
 }
-
-

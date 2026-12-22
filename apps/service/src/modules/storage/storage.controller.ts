@@ -48,7 +48,8 @@ export class StorageController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload avatar image for the authenticated user' })
   @ApiBody({
-    description: 'Avatar image file (jpeg, png, webp – max 2 MB). Frontend must compress before upload.',
+    description:
+      'Avatar image file (jpeg, png, webp – max 2 MB). Frontend must compress before upload.',
     schema: {
       type: 'object',
       required: ['file'],
@@ -118,7 +119,10 @@ export class StorageController {
       },
     },
   })
-  @ApiResponse({ status: 400, description: 'Missing institutionName, invalid file type, size, or content.' })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing institutionName, invalid file type, size, or content.',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized – valid JWT required.' })
   async uploadInstitutionLogo(
     @Query('institutionName') institutionName: string,

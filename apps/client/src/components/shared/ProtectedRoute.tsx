@@ -15,9 +15,9 @@ interface ProtectedRouteProps {
  * does not flash a full-screen loader and then a second in-layout loader.
  * FullScreenLoader is only used when we have no user yet (cold bootstrap).
  */
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
-  children, 
-  requireOnboarding = true 
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  requireOnboarding = true,
 }) => {
   const { isAuthenticated, isLoading, needsOnboarding } = useAuth();
   const location = useLocation();

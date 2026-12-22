@@ -6,10 +6,7 @@ export interface LogoIconProps {
   size?: number | string;
 }
 
-export const LogoIcon: React.FC<LogoIconProps> = ({
-  className = 'w-8 h-8',
-  size,
-}) => {
+export const LogoIcon: React.FC<LogoIconProps> = ({ className = 'w-8 h-8', size }) => {
   const style = size ? { width: size, height: size } : undefined;
   return (
     <svg
@@ -273,9 +270,13 @@ export const Logo: React.FC<LogoProps> = ({
   const config = SIZE_CONFIGS[size] || SIZE_CONFIGS.md;
   const content = (
     <span className={`inline-flex items-center ${config.gap} group select-none ${className}`}>
-      <LogoIcon className={`${config.icon} transition-transform duration-200 group-hover:scale-105 ${iconClassName}`} />
+      <LogoIcon
+        className={`${config.icon} transition-transform duration-200 group-hover:scale-105 ${iconClassName}`}
+      />
       {showText && (
-        <span className={`${config.text} text-primary group-hover:opacity-95 transition-opacity ${textClassName}`}>
+        <span
+          className={`${config.text} text-primary group-hover:opacity-95 transition-opacity ${textClassName}`}
+        >
           {text}
         </span>
       )}

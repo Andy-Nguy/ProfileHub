@@ -6,9 +6,9 @@ export interface TimelineItem {
   subtitle: string;
   dateRange: string;
   description?: string;
-  badge?: string;       // e.g. "Internship", "Full-time"
-  location?: string;    // e.g. "Ho Chi Minh City"
-  logoUrl?: string;     // company/institution logo
+  badge?: string; // e.g. "Internship", "Full-time"
+  location?: string; // e.g. "Ho Chi Minh City"
+  logoUrl?: string; // company/institution logo
   onEdit?: () => void;
 }
 
@@ -21,22 +21,22 @@ export interface TimelineSectionProps {
 }
 
 const EMPLOYMENT_TYPE_COLORS: Record<string, string> = {
-  internship:   'bg-amber-100 text-amber-700 border-amber-200',
-  full_time:    'bg-emerald-100 text-emerald-700 border-emerald-200',
-  part_time:    'bg-blue-100 text-blue-700 border-blue-200',
-  contract:     'bg-purple-100 text-purple-700 border-purple-200',
-  freelance:    'bg-indigo-100 text-indigo-700 border-indigo-200',
-  volunteer:    'bg-rose-100 text-rose-700 border-rose-200',
+  internship: 'bg-amber-100 text-amber-700 border-amber-200',
+  full_time: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+  part_time: 'bg-blue-100 text-blue-700 border-blue-200',
+  contract: 'bg-purple-100 text-purple-700 border-purple-200',
+  freelance: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+  volunteer: 'bg-rose-100 text-rose-700 border-rose-200',
 };
 
 function formatBadgeLabel(badge: string): string {
   const labels: Record<string, string> = {
-    full_time:  'Full-time',
-    part_time:  'Part-time',
-    contract:   'Contract',
-    freelance:  'Freelance',
+    full_time: 'Full-time',
+    part_time: 'Part-time',
+    contract: 'Contract',
+    freelance: 'Freelance',
     internship: 'Internship',
-    volunteer:  'Volunteer',
+    volunteer: 'Volunteer',
   };
   return labels[badge] ?? badge;
 }
@@ -44,7 +44,10 @@ function formatBadgeLabel(badge: string): string {
 const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ item, isLast }) => {
   const [expanded, setExpanded] = useState(false);
   const needsExpansion = (item.description?.length ?? 0) > 220;
-  const badgeClass = item.badge ? (EMPLOYMENT_TYPE_COLORS[item.badge.toLowerCase()] ?? 'bg-surface-container text-on-surface-variant border-outline-variant') : '';
+  const badgeClass = item.badge
+    ? (EMPLOYMENT_TYPE_COLORS[item.badge.toLowerCase()] ??
+      'bg-surface-container text-on-surface-variant border-outline-variant')
+    : '';
 
   return (
     <div className="relative flex gap-4 group">
@@ -63,9 +66,7 @@ const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ i
           )}
         </div>
         {/* Vertical line */}
-        {!isLast && (
-          <div className="w-px flex-1 bg-outline-variant/40 mt-1" />
-        )}
+        {!isLast && <div className="w-px flex-1 bg-outline-variant/40 mt-1" />}
       </div>
 
       {/* Content */}
@@ -77,7 +78,9 @@ const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ i
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <span className="text-sm text-on-surface-variant font-medium">{item.subtitle}</span>
               {item.badge && (
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}`}>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}`}
+                >
                   {formatBadgeLabel(item.badge)}
                 </span>
               )}
@@ -86,11 +89,16 @@ const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ i
           {/* Edit button */}
           {item.onEdit && (
             <button
-              onClick={(e) => { e.stopPropagation(); item.onEdit?.(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                item.onEdit?.();
+              }}
               className="text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0"
               aria-label={`Edit ${item.title}`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>edit</span>
+              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                edit
+              </span>
             </button>
           )}
         </div>
@@ -98,12 +106,22 @@ const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ i
         {/* Date + Location */}
         <div className="flex flex-wrap items-center gap-3 mt-1.5">
           <span className="text-xs text-on-surface-variant/70 font-medium flex items-center gap-1">
-            <span className="material-symbols-outlined text-on-surface-variant/50" style={{ fontSize: '13px' }}>calendar_today</span>
+            <span
+              className="material-symbols-outlined text-on-surface-variant/50"
+              style={{ fontSize: '13px' }}
+            >
+              calendar_today
+            </span>
             {item.dateRange}
           </span>
           {item.location && (
             <span className="text-xs text-on-surface-variant/70 font-medium flex items-center gap-1">
-              <span className="material-symbols-outlined text-on-surface-variant/50" style={{ fontSize: '13px' }}>location_on</span>
+              <span
+                className="material-symbols-outlined text-on-surface-variant/50"
+                style={{ fontSize: '13px' }}
+              >
+                location_on
+              </span>
               {item.location}
             </span>
           )}
@@ -112,7 +130,9 @@ const TimelineItemCard: React.FC<{ item: TimelineItem; isLast: boolean }> = ({ i
         {/* Description */}
         {item.description && (
           <div className="mt-3">
-            <p className={`text-sm text-on-surface-variant leading-relaxed whitespace-pre-wrap ${!expanded && needsExpansion ? 'line-clamp-3' : ''}`}>
+            <p
+              className={`text-sm text-on-surface-variant leading-relaxed whitespace-pre-wrap ${!expanded && needsExpansion ? 'line-clamp-3' : ''}`}
+            >
               {item.description}
             </p>
             {needsExpansion && (
@@ -141,13 +161,16 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
   className = '',
 }) => {
   return (
-    <section className={`bg-surface-container-lowest rounded-2xl border border-surface-variant overflow-hidden ${className}`}
+    <section
+      className={`bg-surface-container-lowest rounded-2xl border border-surface-variant overflow-hidden ${className}`}
       style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)' }}
     >
       {/* Section header */}
       <div className="flex justify-between items-center px-6 py-5 border-b border-surface-variant/60">
         <h3 className="font-semibold text-on-surface text-base flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary" style={{ fontSize: '20px' }}>{icon}</span>
+          <span className="material-symbols-outlined text-primary" style={{ fontSize: '20px' }}>
+            {icon}
+          </span>
           {title}
           {items.length > 0 && (
             <span className="ml-1 text-xs font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
@@ -161,7 +184,9 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
             className="text-primary hover:bg-primary-fixed rounded-full p-2 transition-colors flex items-center"
             aria-label={`Add new ${title.toLowerCase()} item`}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+              add
+            </span>
           </button>
         )}
       </div>
@@ -170,12 +195,13 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
       <div className="px-6 pt-5 pb-2">
         {items.length === 0 ? (
           <div className="py-8 flex flex-col items-center text-center">
-            <span className="material-symbols-outlined text-on-surface-variant/30 mb-2" style={{ fontSize: '40px' }}>
+            <span
+              className="material-symbols-outlined text-on-surface-variant/30 mb-2"
+              style={{ fontSize: '40px' }}
+            >
               {icon === 'work' ? 'work_outline' : 'school'}
             </span>
-            <p className="text-sm text-on-surface-variant/60">
-              No {title.toLowerCase()} added yet
-            </p>
+            <p className="text-sm text-on-surface-variant/60">No {title.toLowerCase()} added yet</p>
             {onAdd && (
               <button
                 onClick={onAdd}
@@ -188,11 +214,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
         ) : (
           <div>
             {items.map((item, idx) => (
-              <TimelineItemCard
-                key={item.id}
-                item={item}
-                isLast={idx === items.length - 1}
-              />
+              <TimelineItemCard key={item.id} item={item} isLast={idx === items.length - 1} />
             ))}
           </div>
         )}

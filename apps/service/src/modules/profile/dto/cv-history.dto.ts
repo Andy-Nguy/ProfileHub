@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsDateString, IsBoolean, ValidateIf, IsEnum, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsDateString,
+  IsBoolean,
+  ValidateIf,
+  IsEnum,
+  IsUUID,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EmploymentType } from '@profilehub/types';
 
@@ -39,7 +47,9 @@ export class ExperienceDto {
   @IsBoolean()
   isCurrent: boolean;
 
-  @ApiPropertyOptional({ example: 'Developed scalable microservices and led a team of 5 engineers.' })
+  @ApiPropertyOptional({
+    example: 'Developed scalable microservices and led a team of 5 engineers.',
+  })
   @IsOptional()
   @IsString()
   description?: string;

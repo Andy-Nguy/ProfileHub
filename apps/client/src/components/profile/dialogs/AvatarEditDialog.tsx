@@ -109,7 +109,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
 
   if (!isOpen) return null;
 
-  const displayAvatar = currentAvatarUrl || `https://ui-avatars.com/api/?name=User&background=6366f1&color=fff&size=300`;
+  const displayAvatar =
+    currentAvatarUrl ||
+    `https://ui-avatars.com/api/?name=User&background=6366f1&color=fff&size=300`;
 
   return createPortal(
     <div
@@ -141,7 +143,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
             aria-label={t('common:close')}
             className="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
           >
-            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+              close
+            </span>
           </button>
         </div>
 
@@ -158,7 +162,8 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                     alt={t('dialogs.avatar.currentPhotoAlt')}
                     className="w-full h-full object-cover select-none"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=User&background=6366f1&color=fff&size=300`;
+                      (e.target as HTMLImageElement).src =
+                        `https://ui-avatars.com/api/?name=User&background=6366f1&color=fff&size=300`;
                     }}
                   />
                 </div>
@@ -168,7 +173,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                   className="absolute inset-1 rounded-full bg-black/40 flex flex-col items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white"
                 >
                   <span className="material-symbols-outlined text-2xl">photo_camera</span>
-                  <span className="text-xs font-semibold tracking-wider">{t('dialogs.avatar.changePhoto')}</span>
+                  <span className="text-xs font-semibold tracking-wider">
+                    {t('dialogs.avatar.changePhoto')}
+                  </span>
                 </button>
               </div>
 
@@ -177,14 +184,14 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                 <p className="text-sm font-medium text-gray-700">
                   {t('dialogs.avatar.visibilityHint')}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  {t('dialogs.avatar.qualityHint')}
-                </p>
+                <p className="text-xs text-gray-400 mt-1">{t('dialogs.avatar.qualityHint')}</p>
               </div>
 
               {fileErrorKey && (
                 <div className="w-full flex items-center gap-2 text-red-600 text-sm bg-red-50 rounded-xl px-4 py-3 border border-red-100">
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>error</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                    error
+                  </span>
                   <span>{t(fileErrorKey)}</span>
                 </div>
               )}
@@ -222,13 +229,17 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
               <div className="bg-gray-50 rounded-2xl p-4 space-y-4 border border-gray-100">
                 {/* Zoom Control */}
                 <div className="flex items-center gap-4">
-                  <span className="text-xs font-semibold text-gray-500 w-12 shrink-0">{t('dialogs.avatar.zoom')}</span>
+                  <span className="text-xs font-semibold text-gray-500 w-12 shrink-0">
+                    {t('dialogs.avatar.zoom')}
+                  </span>
                   <button
                     onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
                     className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"
                     aria-label={t('dialogs.avatar.zoomOut')}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>remove</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+                      remove
+                    </span>
                   </button>
                   <input
                     type="range"
@@ -245,7 +256,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                     className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"
                     aria-label={t('dialogs.avatar.zoomIn')}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+                      add
+                    </span>
                   </button>
                   <span className="text-xs font-bold text-gray-500 w-10 text-right shrink-0">
                     {Math.round(zoom * 100)}%
@@ -254,14 +267,18 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
 
                 {/* Rotate Control */}
                 <div className="flex items-center gap-4">
-                  <span className="text-xs font-semibold text-gray-500 w-12 shrink-0">{t('dialogs.avatar.rotate')}</span>
+                  <span className="text-xs font-semibold text-gray-500 w-12 shrink-0">
+                    {t('dialogs.avatar.rotate')}
+                  </span>
                   <div className="flex items-center gap-2 flex-1">
                     <button
                       onClick={() => handleRotate(-90)}
                       className="flex items-center gap-1 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 px-3.5 py-1.5 rounded-lg transition-colors border border-gray-200 shadow-sm"
                       aria-label={t('dialogs.avatar.rotateLeft')}
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>rotate_left</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                        rotate_left
+                      </span>
                       {t('dialogs.avatar.rotateLeft')}
                     </button>
                     <button
@@ -269,7 +286,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                       className="flex items-center gap-1 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 px-3.5 py-1.5 rounded-lg transition-colors border border-gray-200 shadow-sm"
                       aria-label={t('dialogs.avatar.rotateRight')}
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>rotate_right</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                        rotate_right
+                      </span>
                       {t('dialogs.avatar.rotateRight')}
                     </button>
                     {rotation !== 0 && (
@@ -284,9 +303,7 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                 </div>
               </div>
 
-              <p className="text-xs text-gray-400 text-center">
-                {t('dialogs.avatar.cropHint')}
-              </p>
+              <p className="text-xs text-gray-400 text-center">{t('dialogs.avatar.cropHint')}</p>
             </div>
           )}
         </div>
@@ -300,7 +317,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className="flex items-center gap-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 rounded-xl shadow-sm transition-all hover:shadow duration-200"
               >
-                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>upload</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                  upload
+                </span>
                 {t('dialogs.avatar.uploadPhoto')}
               </button>
               <button
@@ -317,7 +336,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                 onClick={handleCancelEdit}
                 className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-800 px-4 py-2.5 rounded-xl hover:bg-gray-100 transition-colors"
               >
-                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>arrow_back</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                  arrow_back
+                </span>
                 {t('common:back')}
               </button>
               <div className="flex gap-3">
@@ -342,7 +363,9 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
                     </>
                   ) : (
                     <>
-                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>check</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                        check
+                      </span>
                       {t('dialogs.avatar.applyPhoto')}
                     </>
                   )}
@@ -366,6 +389,6 @@ export const AvatarEditDialog: React.FC<AvatarEditDialogProps> = ({
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
     </div>,
-    document.body
+    document.body,
   );
 };

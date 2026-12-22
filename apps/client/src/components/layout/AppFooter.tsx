@@ -52,10 +52,8 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
   return (
     <footer className="w-full mt-auto bg-surface-container-highest border-t border-outline-variant">
       <div className="max-w-[1280px] mx-auto px-6 pt-12 pb-8 flex flex-col gap-10">
-
         {/* ── Top Row: Brand + Nav ── */}
         <div className="flex flex-col md:flex-row items-start justify-between gap-8">
-
           {/* Brand Block */}
           <div className="flex flex-col gap-3 max-w-xs">
             <Logo size="lg" to="/" textClassName="text-on-surface" />
@@ -68,24 +66,40 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
           <div className="flex flex-wrap gap-x-12 gap-y-6">
             {/* Column 1 */}
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">{t('footer.legalHeading')}</p>
+              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">
+                {t('footer.legalHeading')}
+              </p>
               <nav className="flex flex-col gap-2">
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.privacyPolicy')}
                 </a>
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.termsOfService')}
                 </a>
               </nav>
             </div>
             {/* Column 2 */}
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">{t('footer.communityHeading')}</p>
+              <p className="text-xs font-semibold text-on-surface uppercase tracking-widest">
+                {t('footer.communityHeading')}
+              </p>
               <nav className="flex flex-col gap-2">
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.communityGuidelines')}
                 </a>
-                <a href="#" className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap">
+                <a
+                  href="#"
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap"
+                >
                   {t('footer.contactSupport')}
                 </a>
               </nav>
@@ -106,7 +120,6 @@ export const AppFooter: React.FC<AppFooterProps> = ({ variant = 'full' }) => {
             <span className="text-xs text-on-surface-variant opacity-60">{t('footer.madeIn')}</span>
           </div>
         </div>
-
       </div>
     </footer>
   );
