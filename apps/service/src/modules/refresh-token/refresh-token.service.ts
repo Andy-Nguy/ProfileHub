@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { RefreshTokenEntity } from '../../entities/refresh-token.entity';
 import { hashToken, verifyToken, generateJti } from '../../shared/helpers';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
+import { JwtSessionCacheService } from './jwt-session-cache.service';
 
 const ROTATION_GRACE_WINDOW_MS = 5_000;
 const MAX_LINEAGE_DEPTH = 10;
@@ -38,6 +39,7 @@ export class RefreshTokenService {
     private readonly refreshRepo: Repository<RefreshTokenEntity>,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly jwtSessionCache: JwtSessionCacheService,
   ) {}
 
   /**
@@ -263,12 +265,14 @@ export class RefreshTokenService {
       case 'grace':
         return outcome.tokenPair;
       case 'user_inactive':
+        this.jwtSessionCache.invalidateByUserId(payload.sub);
         throw new UnauthorizedException('User account is inactive or not found');
       case 'not_found':
         throw new UnauthorizedException('Refresh token not found');
       case 'invalid':
         throw new UnauthorizedException('Invalid refresh token');
       case 'reuse_detected':
+        this.jwtSessionCache.invalidateByUserId(payload.sub);
         throw new UnauthorizedException('Token reuse detected. All sessions invalidated.');
       case 'expired':
         throw new UnauthorizedException('Refresh token has expired');
@@ -333,6 +337,7 @@ export class RefreshTokenService {
         revokedReason: 'logout',
       },
     );
+    this.jwtSessionCache.invalidateByJti(jti);
   }
 
   /**
@@ -348,5 +353,6 @@ export class RefreshTokenService {
         revokedReason: 'reuse_or_security',
       },
     );
+    this.jwtSessionCache.invalidateByUserId(userId);
   }
 }

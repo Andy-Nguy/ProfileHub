@@ -45,11 +45,11 @@ export default [
     },
   },
 
-  // Service-specific rules (flipped to 'error' once main.ts uses Nest Logger)
+  // Service-specific rules (enforce Nest Logger over console.*)
   {
     files: ['apps/service/src/**/*.ts'],
     rules: {
-      'no-console': 'warn',
+      'no-console': 'error',
     },
   },
 

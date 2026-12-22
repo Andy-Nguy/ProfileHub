@@ -1,21 +1,35 @@
-import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { DataSource, QueryFailedError } from 'typeorm';
 
 import { OtpPurposeEnum } from '@profilehub/types';
 import { User } from '../../entities/user.entity';
 import { ProfileEntity } from '../../entities/profile.entity';
+import { AppEventEnum } from '../../events/app-events.types';
+import { EventsService } from '../../events/events.service';
 import { UserService } from '../user/user.service';
-import { UsersRepository } from '../user/repositories/users.repository';
-import { OtpService } from '../otp/otp.service';
+import { OTP_EXPIRY_MINUTES, OtpService, OtpVerificationOutcome } from '../otp/otp.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
-import { MailService } from '../mail/mail.service';
 
 import { hashPassword, verifyPassword } from '../../shared/helpers';
 import { ProfileService } from '../profile/profile.service';
 
-import { RegisterDto } from './dto/register.dto';
-import { VerifyEmailDto } from './dto/verify-email.dto';
-import { LoginDto } from './dto/login.dto';
+import {
+  AuthMeResponseDto,
+  LoginDto,
+  LoginResponseDto,
+  MessageResponseDto,
+  RegisterDto,
+  VerifyEmailDto,
+} from './dto';
+
+const NEUTRAL_RESEND_MESSAGE =
+  'If an unverified account exists for that email, a new verification code has been sent.';
 
 @Injectable()
 export class AuthService {
@@ -25,11 +39,22 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly otpService: OtpService,
     private readonly refreshTokenService: RefreshTokenService,
-    private readonly mailService: MailService,
+    private readonly eventsService: EventsService,
     private readonly dataSource: DataSource,
     private readonly profileService: ProfileService,
-    private readonly usersRepository: UsersRepository,
   ) {}
+
+  private normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  private isUniqueConstraintViolation(error: unknown): boolean {
+    if (error instanceof QueryFailedError) {
+      const code = (error.driverError as { code?: string } | undefined)?.code;
+      return code === '23505';
+    }
+    return false;
+  }
 
   // ── REGISTER ────────────────────────────────────────────────────────
 
@@ -37,43 +62,73 @@ export class AuthService {
    * Register a new user.
    *
    * Flow:
-   * 1. Validate uniqueness of email + username
+   * 1. Normalize email and validate uniqueness of email + username
    * 2. Hash password with bcrypt (never store raw)
-   * 3. Create inactive user
-   * 4. Generate OTP, hash it, save to otp_codes
-   * 5. Send OTP via email
-   * 6. Return success message only (no tokens, no user data)
+   * 3. Inside one transaction: create inactive user + generate/save hashed OTP
+   * 4. After commit: emit async verification OTP email event (never blocks HTTP)
+   * 5. Return success message only (no tokens, no user data)
    */
-  async register(dto: RegisterDto): Promise<{ message: string }> {
-    this.logger.debug(
-      `Register process initiated for email: ${dto.email}, username: ${dto.username}`,
-    );
+  async register(dto: RegisterDto): Promise<MessageResponseDto> {
+    const email = this.normalizeEmail(dto.email);
+    this.logger.debug('Register process initiated');
 
-    // 1. Check uniqueness
-    await this.userService.assertUnique(dto.email, dto.username);
+    // 1. Check uniqueness (fast-path single DB query)
+    await this.userService.assertUnique(email, dto.username);
 
     // 2. Hash password
     const passwordHash = await hashPassword(dto.password);
 
-    // 3. Create inactive user
-    const user = await this.userService.createInactiveUser({
-      email: dto.email,
-      username: dto.username,
-      passwordHash,
+    // 3. Create inactive user + OTP atomically in a single transaction
+    let created: { user: User; otp: string };
+    try {
+      created = await this.dataSource.transaction(async (manager) => {
+        const user = await this.userService.createInactiveUser(
+          {
+            email,
+            username: dto.username,
+            passwordHash,
+          },
+          manager,
+        );
+        const otp = await this.otpService.createOtp(email, OtpPurposeEnum.REGISTER, manager);
+        return { user, otp };
+      });
+    } catch (error) {
+      if (this.isUniqueConstraintViolation(error)) {
+        throw new ConflictException('Email or username is already registered');
+      }
+      throw error;
+    }
+
+    this.logger.debug('Inactive user and OTP created in transaction', { userId: created.user.id });
+
+    // 4. Emit verification email event AFTER transaction commits
+    this.eventsService.emit(AppEventEnum.USER_VERIFICATION_OTP_REQUESTED, {
+      email,
+      otp: created.otp,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
     });
-    this.logger.debug(`Inactive user created successfully`, { userId: user.id });
-
-    // 4. Generate + save OTP
-    const rawOtp = await this.otpService.createOtp(dto.email, OtpPurposeEnum.REGISTER);
-    this.logger.debug(`OTP generated successfully for email: ${dto.email}`);
-
-    // 5. Send OTP email
-    await this.mailService.sendVerificationOtp(dto.email, rawOtp);
-    this.logger.debug(`Verification email with OTP sent successfully to: ${dto.email}`);
 
     return {
       message: 'Registration successful. Please check your email for the verification code.',
     };
+  }
+
+  private throwForOtpOutcome(
+    outcome: Exclude<OtpVerificationOutcome, { status: 'verified' }>,
+  ): never {
+    switch (outcome.status) {
+      case 'not_found':
+        throw new BadRequestException('No active OTP found. Please request a new one.');
+      case 'expired':
+        throw new BadRequestException('OTP has expired. Please request a new one.');
+      case 'max_attempts':
+        throw new BadRequestException('Maximum OTP attempts exceeded. Please request a new one.');
+      case 'invalid':
+        throw new BadRequestException(
+          `Invalid OTP. ${outcome.remainingAttempts} attempt(s) remaining.`,
+        );
+    }
   }
 
   // ── VERIFY EMAIL ────────────────────────────────────────────────────
@@ -81,22 +136,33 @@ export class AuthService {
   /**
    * Verify user email with OTP.
    *
-   * Uses a database transaction to ensure atomicity:
-   * - Activate user + create profile in one transaction
-   * - If either fails, both are rolled back
+   * Uses a single database transaction to ensure atomicity:
+   * - Verify/consume OTP (with pessimistic_write lock)
+   * - On failed OTP check (invalid/expired/max_attempts/not_found), return outcome
+   *   so attempt_count / is_used updates commit before throwing BadRequestException
+   * - On verified OTP, activate user + create profile in the same transaction;
+   *   if either fails, the entire transaction rolls back and the OTP is not consumed.
    */
-  async verifyEmail(dto: VerifyEmailDto): Promise<{ message: string }> {
-    this.logger.debug(`Verify email request initiated for: ${dto.email}`);
+  async verifyEmail(dto: VerifyEmailDto): Promise<MessageResponseDto> {
+    const email = this.normalizeEmail(dto.email);
+    this.logger.debug('Verify email request initiated');
 
-    // Verify OTP (handles expiry, attempts, brute-force protection)
-    await this.otpService.verifyAndConsumeOtp(dto.email, dto.code, OtpPurposeEnum.REGISTER);
-    this.logger.debug(`OTP successfully verified and consumed for: ${dto.email}`);
+    let verifiedUserId: string | undefined;
 
-    // Use transaction for atomicity: activate user + create profile
-    await this.dataSource.transaction(async (manager) => {
-      // Activate user
+    const { otpOutcome } = await this.dataSource.transaction(async (manager) => {
+      const outcome = await this.otpService.verifyAndConsumeOtp(
+        email,
+        dto.code,
+        OtpPurposeEnum.REGISTER,
+        manager,
+      );
+
+      if (outcome.status !== 'verified') {
+        return { otpOutcome: outcome };
+      }
+
       const user = await manager.findOne(User, {
-        where: { email: dto.email },
+        where: { email },
       });
 
       if (!user) {
@@ -110,7 +176,8 @@ export class AuthService {
       user.isActive = true;
       user.emailVerifiedAt = new Date();
       const activatedUser = await manager.save(user);
-      this.logger.debug(`User activated successfully in transaction`, { userId: activatedUser.id });
+      verifiedUserId = activatedUser.id;
+      this.logger.debug('User activated in transaction', { userId: activatedUser.id });
 
       // Automatically create profile with display_name = username
       const profile = manager.create(ProfileEntity, {
@@ -118,16 +185,45 @@ export class AuthService {
         displayName: user.username,
       });
       const createdProfile = await manager.save(profile);
-      this.logger.debug(`Profile created successfully in transaction`, {
-        profileId: createdProfile.id,
-      });
+      this.logger.debug('Profile created in transaction', { profileId: createdProfile.id });
+
+      return { otpOutcome: outcome };
     });
 
-    this.logger.debug(`Email verification transaction completed successfully for: ${dto.email}`);
+    if (otpOutcome.status !== 'verified') {
+      this.throwForOtpOutcome(otpOutcome);
+    }
+
+    this.logger.debug('Email verification transaction completed', { userId: verifiedUserId });
 
     return {
       message: 'Email verified successfully. You can now log in.',
     };
+  }
+
+  // ── RESEND VERIFICATION ─────────────────────────────────────────────
+
+  /**
+   * Resend email verification OTP.
+   * Always returns a neutral success message to prevent account enumeration.
+   */
+  async resendVerification(rawEmail: string): Promise<MessageResponseDto> {
+    const email = this.normalizeEmail(rawEmail);
+    const user = await this.userService.findByEmailWithPassword(email);
+
+    if (!user || user.isActive) {
+      return { message: NEUTRAL_RESEND_MESSAGE };
+    }
+
+    const otp = await this.otpService.createOtp(email, OtpPurposeEnum.REGISTER);
+    this.eventsService.emit(AppEventEnum.USER_VERIFICATION_OTP_REQUESTED, {
+      email,
+      otp,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
+    });
+
+    this.logger.debug('Verification OTP resent', { userId: user.id });
+    return { message: NEUTRAL_RESEND_MESSAGE };
   }
 
   // ── LOGIN ───────────────────────────────────────────────────────────
@@ -145,24 +241,20 @@ export class AuthService {
   async login(
     dto: LoginDto,
     meta: { userAgent?: string; ipAddress?: string },
-  ): Promise<{
-    accessToken: string;
-    refreshToken: string;
-    user: { id: string; email: string; username: string; role: string; profile?: any };
-    needsOnboarding: boolean;
-  }> {
-    this.logger.debug(`Login attempt for email: ${dto.email}`);
+  ): Promise<LoginResponseDto & { refreshToken: string }> {
+    const email = this.normalizeEmail(dto.email);
+    this.logger.debug('Login attempt initiated');
 
-    const user = await this.userService.findByEmailWithPassword(dto.email);
+    const user = await this.userService.findByEmailWithPassword(email);
 
     // Generic error message to prevent user enumeration
     if (!user) {
-      this.logger.debug(`Login failed: User not found for email ${dto.email}`);
+      this.logger.debug('Login failed: user not found');
       throw new UnauthorizedException('Invalid email or password');
     }
 
     if (!user.isActive) {
-      this.logger.debug(`Login failed: Account is not activated for email ${dto.email}`);
+      this.logger.debug('Login failed: account not activated', { userId: user.id });
       throw new UnauthorizedException('Account is not activated. Please verify your email first.');
     }
 
@@ -170,31 +262,30 @@ export class AuthService {
     const isPasswordValid = await verifyPassword(dto.password, user.passwordHash);
 
     if (!isPasswordValid) {
-      this.logger.debug(`Login failed: Invalid password for email ${dto.email}`);
+      this.logger.debug('Login failed: invalid password', { userId: user.id });
       throw new UnauthorizedException('Invalid email or password');
     }
 
     // Generate token pair
     const tokenPair = await this.refreshTokenService.generateTokenPair(user.id, user.role);
-    this.logger.debug(`Token pair generated for user ID: ${user.id}`);
+    this.logger.debug('Token pair generated', { userId: user.id });
 
-    // Save hashed refresh token to DB
-    await this.refreshTokenService.saveRefreshToken({
+    // Execute independent post-auth calls in parallel
+    const [, , onboardingStatus] = await Promise.all([
+      this.refreshTokenService.saveRefreshToken({
+        userId: user.id,
+        jti: tokenPair.jti,
+        rawToken: tokenPair.refreshToken,
+        userAgent: meta.userAgent,
+        ipAddress: meta.ipAddress,
+      }),
+      this.userService.updateLastLogin(user.id),
+      this.profileService.getOnboardingStatus(user.id),
+    ]);
+
+    this.logger.debug('Post-auth session state prepared', {
       userId: user.id,
       jti: tokenPair.jti,
-      rawToken: tokenPair.refreshToken,
-      userAgent: meta.userAgent,
-      ipAddress: meta.ipAddress,
-    });
-    this.logger.debug(`Refresh token saved to database`, { jti: tokenPair.jti });
-
-    // Update last login timestamp
-    await this.userService.updateLastLogin(user.id);
-    this.logger.debug(`Last login timestamp updated for user ID: ${user.id}`);
-
-    const onboardingStatus = await this.profileService.getOnboardingStatus(user.id);
-    this.logger.debug(`Onboarding status retrieved`, {
-      userId: user.id,
       needsOnboarding: onboardingStatus.needsOnboarding,
       completion: onboardingStatus.profileCompletion,
     });
@@ -232,7 +323,7 @@ export class AuthService {
     refreshToken: string;
     skipCookie?: boolean;
   }> {
-    this.logger.debug(`Refresh tokens request received`);
+    this.logger.debug('Refresh tokens request received');
 
     // Atomically validates the old token and issues a new pair in one transaction.
     // This eliminates the race condition window that existed when validate and
@@ -243,7 +334,7 @@ export class AuthService {
       ipAddress: meta.ipAddress,
     });
 
-    this.logger.debug(`Tokens refreshed successfully, new pair rotated`);
+    this.logger.debug('Tokens refreshed successfully, new pair rotated');
 
     return {
       accessToken: tokenPair.accessToken,
@@ -258,18 +349,21 @@ export class AuthService {
    * Logout by revoking the refresh token.
    * The access token remains valid until it naturally expires (15m max).
    */
-  async logout(rawRefreshToken: string): Promise<{ message: string }> {
-    this.logger.debug(`Logout process initiated`);
+  async logout(rawRefreshToken: string): Promise<MessageResponseDto> {
+    this.logger.debug('Logout process initiated');
+    if (!rawRefreshToken) {
+      return { message: 'Logged out successfully' };
+    }
+
     try {
       const { jti } = await this.refreshTokenService.findValidTokenRecord(rawRefreshToken);
       await this.refreshTokenService.revokeByJti(jti);
-      this.logger.debug(`Refresh token successfully revoked for logout`, { jti });
-    } catch (e) {
+      this.logger.debug('Refresh token successfully revoked for logout', { jti });
+    } catch (error) {
       // Silently handle invalid tokens during logout
       // The user is logging out regardless — don't error
-      this.logger.debug(
-        'Logout called with invalid/expired refresh token or error occurred: ' + (e as any).message,
-      );
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.debug(`Logout called with invalid/expired refresh token: ${message}`);
     }
 
     return { message: 'Logged out successfully' };
@@ -280,27 +374,27 @@ export class AuthService {
   /**
    * Get authenticated user's session bootstrap data.
    */
-  async getUserProfile(userId: string) {
-    this.logger.debug(`Fetching user profile details for user ID: ${userId}`);
-    const user = await this.usersRepository.findActiveUserById(userId);
+  async getUserProfile(userId: string): Promise<AuthMeResponseDto> {
+    this.logger.debug('Fetching user profile details', { userId });
+    const user = await this.userService.findActiveUserById(userId);
 
     if (!user) {
-      this.logger.debug(`User not found or inactive for user ID: ${userId}`);
+      this.logger.debug('User not found or inactive', { userId });
       throw new UnauthorizedException('User not found');
     }
 
     if (user.deletedAt !== null) {
-      this.logger.debug(`User account has been deleted for user ID: ${userId}`);
+      this.logger.debug('User account has been deleted', { userId });
       throw new UnauthorizedException('Account has been deleted');
     }
 
     if (!user.isActive) {
-      this.logger.debug(`User account is not active for user ID: ${userId}`);
+      this.logger.debug('User account is not active', { userId });
       throw new UnauthorizedException('Account is not active');
     }
 
     const onboardingStatus = await this.profileService.getOnboardingStatus(userId);
-    this.logger.debug(`User profile session bootstrap loaded successfully`, {
+    this.logger.debug('User profile session bootstrap loaded successfully', {
       userId,
       needsOnboarding: onboardingStatus.needsOnboarding,
     });

@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import { Injectable, ConflictException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 
 @Injectable()
@@ -12,93 +12,72 @@ export class UserService {
     private readonly repo: Repository<User>,
   ) {}
 
-  async findById(id: string): Promise<User | null> {
-    this.logger.debug(`Finding user by ID: ${id}`);
-    return this.repo.findOne({ where: { id } });
-  }
-
-  async findByEmail(email: string): Promise<User | null> {
-    this.logger.debug(`Finding user by email: ${email}`);
-    return this.repo.findOne({ where: { email } });
-  }
-
   async findByEmailWithPassword(email: string): Promise<User | null> {
-    this.logger.debug(`Finding user by email with password: ${email}`);
+    const normalizedEmail = email.trim().toLowerCase();
     return this.repo.findOne({
-      where: { email },
+      where: { email: normalizedEmail },
       select: ['id', 'email', 'username', 'role', 'isActive', 'passwordHash'],
     });
   }
 
-  async findByUsername(username: string): Promise<User> {
-    this.logger.debug(`Finding user by username: ${username}`);
-    const user = await this.repo.findOne({ where: { username } });
-    if (!user) {
-      this.logger.debug(`User not found with username: ${username}`);
-      throw new NotFoundException(`User @${username} not found`);
-    }
-    return user;
+  async findActiveUserById(userId: string): Promise<User | null> {
+    return this.repo.findOne({
+      where: { id: userId },
+      withDeleted: true, // Fetch soft-deleted users so callers can explicitly reject them
+    });
   }
 
   /**
-   * Check if email or username is already taken.
+   * Check if email or username is already taken in a single database query.
    * Throws ConflictException if so.
    */
   async assertUnique(email: string, username: string): Promise<void> {
-    this.logger.debug(`Checking uniqueness for email: ${email}, username: ${username}`);
-    const existingEmail = await this.repo.findOne({ where: { email } });
-    if (existingEmail) {
-      this.logger.debug(`Uniqueness check failed: Email ${email} already registered`);
-      throw new ConflictException('Email is already registered');
-    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await this.repo
+      .createQueryBuilder('u')
+      .select(['u.id', 'u.email', 'u.username'])
+      .where('LOWER(u.email) = LOWER(:email) OR u.username = :username', {
+        email: normalizedEmail,
+        username,
+      })
+      .getOne();
 
-    const existingUsername = await this.repo.findOne({ where: { username } });
-    if (existingUsername) {
-      this.logger.debug(`Uniqueness check failed: Username ${username} already taken`);
+    if (existing) {
+      if (existing.email.toLowerCase() === normalizedEmail) {
+        throw new ConflictException('Email is already registered');
+      }
       throw new ConflictException('Username is already taken');
     }
-    this.logger.debug(`Email and username uniqueness successfully validated`);
+
+    this.logger.debug('Email and username uniqueness successfully validated');
   }
 
   /**
    * Create a new inactive user.
    * Password must be pre-hashed before calling this method.
+   * Accepts an optional EntityManager to participate in a caller-owned transaction.
    */
-  async createInactiveUser(params: {
-    email: string;
-    username: string;
-    passwordHash: string;
-  }): Promise<User> {
-    this.logger.debug(`Creating inactive user for email: ${params.email}`);
-    const user = this.repo.create({
-      email: params.email,
+  async createInactiveUser(
+    params: {
+      email: string;
+      username: string;
+      passwordHash: string;
+    },
+    entityManager?: EntityManager,
+  ): Promise<User> {
+    const repo = entityManager ? entityManager.getRepository(User) : this.repo;
+    const normalizedEmail = params.email.trim().toLowerCase();
+
+    const user = repo.create({
+      email: normalizedEmail,
       username: params.username,
       passwordHash: params.passwordHash,
       isActive: false,
     });
 
-    const savedUser = await this.repo.save(user);
-    this.logger.debug(`Successfully created inactive user record`, { userId: savedUser.id });
+    const savedUser = await repo.save(user);
+    this.logger.debug('Successfully created inactive user record', { userId: savedUser.id });
     return savedUser;
-  }
-
-  /**
-   * Activate a user after email verification.
-   */
-  async activateUser(email: string): Promise<User> {
-    this.logger.debug(`Activating user account for email: ${email}`);
-    const user = await this.repo.findOne({ where: { email } });
-    if (!user) {
-      this.logger.debug(`Activation failed: User not found for email: ${email}`);
-      throw new NotFoundException('User not found');
-    }
-
-    user.isActive = true;
-    user.emailVerifiedAt = new Date();
-
-    const activatedUser = await this.repo.save(user);
-    this.logger.debug(`Successfully activated user account`, { userId: activatedUser.id });
-    return activatedUser;
   }
 
   /**

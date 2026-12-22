@@ -263,7 +263,7 @@ export class StorageService {
     return `institution-logos/${safeName}/${timestamp}-${random}.${extension}`;
   }
 
-  private extractStoragePath(publicUrl: string): string | null {
+  extractStoragePath(publicUrl: string): string | null {
     const marker = `/storage/v1/object/public/${this.bucket}/`;
     let pathname: string;
     try {

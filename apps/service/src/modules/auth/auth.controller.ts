@@ -19,6 +19,7 @@ import { AuthService } from './auth.service';
 import {
   RegisterDto,
   VerifyEmailDto,
+  ResendVerificationDto,
   LoginDto,
   AuthMeResponseDto,
   MessageResponseDto,
@@ -70,6 +71,22 @@ export class AuthController {
     return this.authService.verifyEmail(dto);
   }
 
+  // ── RESEND VERIFICATION ─────────────────────────────────────────────
+
+  @Public()
+  @Post(AuthApiRoutesEnum.RESEND_VERIFICATION)
+  @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 requests per minute
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Resend email verification OTP code' })
+  @ApiResponse({
+    status: 200,
+    description: 'Neutral confirmation returned whether or not account exists',
+    type: MessageResponseDto,
+  })
+  async resendVerification(@Body() dto: ResendVerificationDto): Promise<MessageResponseDto> {
+    return this.authService.resendVerification(dto.email);
+  }
+
   // ── LOGIN ───────────────────────────────────────────────────────────
 
   @Public()
@@ -105,6 +122,7 @@ export class AuthController {
 
   @Public()
   @Post(AuthApiRoutesEnum.REFRESH)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh access token using refresh token cookie' })
   @ApiResponse({
@@ -142,6 +160,7 @@ export class AuthController {
 
   @Public()
   @Post(AuthApiRoutesEnum.LOGOUT)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Logout and revoke refresh token' })
   @ApiResponse({ status: 200, description: 'Logged out successfully', type: MessageResponseDto })

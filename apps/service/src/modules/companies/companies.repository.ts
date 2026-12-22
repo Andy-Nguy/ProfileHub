@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CompanyEntity } from '../../entities/company.entity';
+import { escapeLikePattern } from '../../shared/helpers';
 
 @Injectable()
 export class CompanyRepository {
@@ -22,10 +23,11 @@ export class CompanyRepository {
   }
 
   async search(query: string, limit = 10): Promise<CompanyEntity[]> {
+    const escapedQuery = escapeLikePattern(query);
     return this.companyRepo
       .createQueryBuilder('company')
-      .where('company.name ILIKE :query', { query: `%${query}%` })
-      .orWhere('company.domain ILIKE :query', { query: `%${query}%` })
+      .where("company.name ILIKE :query ESCAPE '\\'", { query: `%${escapedQuery}%` })
+      .orWhere("company.domain ILIKE :query ESCAPE '\\'", { query: `%${escapedQuery}%` })
       .orderBy('company.name', 'ASC')
       .limit(limit)
       .getMany();
