@@ -174,9 +174,7 @@ export class ProfileService {
     userId: string,
     dto: UpdateOnboardingDto,
   ): Promise<OnboardingStatusResponseDto> {
-    this.logger.debug(`Updating onboarding profile for user ID: ${userId}`, {
-      dto,
-    });
+    this.logger.debug(`Updating onboarding profile for user ID: ${userId}`);
     await this.upsertProfile(userId, dto);
     return this.getOnboardingStatus(userId);
   }
@@ -214,7 +212,7 @@ export class ProfileService {
   // ── CV SECTION CRUD: SKILL ────────────────────────────────────────
 
   async createSkill(userId: string, dto: SkillDto): Promise<SuccessResponse> {
-    this.logger.debug(`Creating new skill for user ID: ${userId}`, { dto });
+    this.logger.debug(`Creating new skill for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     if (await this.profileRepository.existsSkillByNormalizedName(profile.id, dto.name)) {
       throw new ConflictException('Skill already exists');
@@ -228,9 +226,7 @@ export class ProfileService {
   }
 
   async updateSkill(userId: string, skillId: string, dto: SkillDto): Promise<SuccessResponse> {
-    this.logger.debug(`Updating skill ID: ${skillId} for user ID: ${userId}`, {
-      dto,
-    });
+    this.logger.debug(`Updating skill ID: ${skillId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     if (await this.profileRepository.existsSkillByNormalizedName(profile.id, dto.name, skillId)) {
       throw new ConflictException('Skill already exists');
@@ -259,9 +255,7 @@ export class ProfileService {
   // ── CV SECTION CRUD: EXPERIENCE ───────────────────────────────────
 
   async createExperience(userId: string, dto: ExperienceDto): Promise<SuccessResponse> {
-    this.logger.debug(`Creating new experience for user ID: ${userId}`, {
-      dto,
-    });
+    this.logger.debug(`Creating new experience for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     try {
       await this.profileRepository.createExperience(profile.id, dto);
@@ -276,7 +270,7 @@ export class ProfileService {
     expId: string,
     dto: ExperienceDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(`Updating experience ID: ${expId} for user ID: ${userId}`, { dto });
+    this.logger.debug(`Updating experience ID: ${expId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     let exp = null;
     try {
@@ -302,7 +296,7 @@ export class ProfileService {
   // ── CV SECTION CRUD: EDUCATION ────────────────────────────────────
 
   async createEducation(userId: string, dto: EducationDto): Promise<SuccessResponse> {
-    this.logger.debug(`Creating new education for user ID: ${userId}`, { dto });
+    this.logger.debug(`Creating new education for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     try {
       await this.profileRepository.createEducation(profile.id, dto);
@@ -317,7 +311,7 @@ export class ProfileService {
     eduId: string,
     dto: EducationDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(`Updating education ID: ${eduId} for user ID: ${userId}`, { dto });
+    this.logger.debug(`Updating education ID: ${eduId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     let edu = null;
     try {
@@ -343,9 +337,7 @@ export class ProfileService {
   // ── CV SECTION CRUD: SOCIAL LINK ──────────────────────────────────
 
   async createSocialLink(userId: string, dto: SocialLinkDto): Promise<SuccessResponse> {
-    this.logger.debug(`Creating new social link for user ID: ${userId}`, {
-      dto,
-    });
+    this.logger.debug(`Creating new social link for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     if (await this.profileRepository.existsSocialLinkByPlatform(profile.id, dto.platform)) {
       throw new ConflictException('Social link for this platform already exists');
@@ -363,7 +355,7 @@ export class ProfileService {
     linkId: string,
     dto: SocialLinkDto,
   ): Promise<SuccessResponse> {
-    this.logger.debug(`Updating social link ID: ${linkId} for user ID: ${userId}`, { dto });
+    this.logger.debug(`Updating social link ID: ${linkId} for user ID: ${userId}`);
     const profile = await this.getRequiredProfileByUserId(userId);
     if (
       await this.profileRepository.existsSocialLinkByPlatform(profile.id, dto.platform, linkId)

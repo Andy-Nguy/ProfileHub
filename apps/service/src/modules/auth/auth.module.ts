@@ -11,6 +11,7 @@ import { RefreshTokenEntity } from '../../entities/refresh-token.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { AuthMailListener } from '../../listeners/auth-mail.listener';
 
 import { UserModule } from '../user/user.module';
 import { OtpModule } from '../otp/otp.module';
@@ -31,7 +32,7 @@ import { ProfileModule } from '../profile/profile.module';
     ProfileModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, AuthMailListener],
   exports: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

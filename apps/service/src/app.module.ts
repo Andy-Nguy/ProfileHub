@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+
+import { EventsModule } from './events/events.module';
 
 import { User } from './entities/user.entity';
 import { ProfileEntity } from './entities/profile.entity';
@@ -29,6 +32,10 @@ import { RolesGuard } from './modules/auth/guards/roles.guard';
   imports: [
     // ── Config ──────────────────────────────────────────────────────
     ConfigModule.forRoot({ isGlobal: true }),
+
+    // ── Events ──────────────────────────────────────────────────────
+    EventEmitterModule.forRoot(),
+    EventsModule,
 
     // ── Rate Limiting ───────────────────────────────────────────────
     // Global rate limit: 100 requests per 60 seconds per IP

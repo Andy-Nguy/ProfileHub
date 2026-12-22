@@ -19,6 +19,7 @@ import { AuthService } from './auth.service';
 import {
   RegisterDto,
   VerifyEmailDto,
+  ResendVerificationDto,
   LoginDto,
   AuthMeResponseDto,
   MessageResponseDto,
@@ -68,6 +69,22 @@ export class AuthController {
   @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
   async verifyEmail(@Body() dto: VerifyEmailDto): Promise<MessageResponseDto> {
     return this.authService.verifyEmail(dto);
+  }
+
+  // ── RESEND VERIFICATION ─────────────────────────────────────────────
+
+  @Public()
+  @Post(AuthApiRoutesEnum.RESEND_VERIFICATION)
+  @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 requests per minute
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Resend email verification OTP code' })
+  @ApiResponse({
+    status: 200,
+    description: 'Neutral confirmation returned whether or not account exists',
+    type: MessageResponseDto,
+  })
+  async resendVerification(@Body() dto: ResendVerificationDto): Promise<MessageResponseDto> {
+    return this.authService.resendVerification(dto.email);
   }
 
   // ── LOGIN ───────────────────────────────────────────────────────────
