@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IUploadAvatarResponse } from '@profilehub/types';
 
-export class UploadAvatarResponseDto {
+export class UploadAvatarResponseDto implements IUploadAvatarResponse {
   @ApiProperty({
     description: 'Public URL of the uploaded avatar image',
     example:

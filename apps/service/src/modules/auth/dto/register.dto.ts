@@ -1,13 +1,18 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IRegisterDto } from '@profilehub/types';
+import { normalizeEmail, trimString } from '../../../shared/helpers';
 
-export class RegisterDto {
+export class RegisterDto implements IRegisterDto {
   @ApiProperty({ example: 'john@example.com' })
+  @Transform(normalizeEmail)
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @MaxLength(320)
   email: string;
 
   @ApiProperty({ example: 'john_doe' })
+  @Transform(trimString)
   @IsString()
   @MinLength(3)
   @MaxLength(50)

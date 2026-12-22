@@ -22,20 +22,21 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiRoutePrefixesEnum, CompaniesApiRoutesEnum } from '@profilehub/types';
 import { CompaniesService } from './companies.service';
 import { CompanyResponseDto, CreateCompanyDto, SearchCompaniesDto } from './dto';
 import { CompanyMapper } from './mappers/company.mapper';
 
 @ApiTags('Companies')
 @ApiBearerAuth()
-@Controller('companies')
+@Controller(ApiRoutePrefixesEnum.COMPANIES)
 export class CompaniesController {
   constructor(
     private readonly companiesService: CompaniesService,
     private readonly companyMapper: CompanyMapper,
   ) {}
 
-  @Get('search')
+  @Get(CompaniesApiRoutesEnum.SEARCH)
   @ApiOperation({ summary: 'Search companies by name or domain' })
   @ApiResponse({ status: 200, type: [CompanyResponseDto] })
   async search(@Query() query: SearchCompaniesDto): Promise<CompanyResponseDto[]> {
@@ -73,7 +74,7 @@ export class CompaniesController {
     return this.companyMapper.toResponseDto(company);
   }
 
-  @Get(':id')
+  @Get(CompaniesApiRoutesEnum.BY_ID)
   @ApiOperation({ summary: 'Get company by ID' })
   @ApiParam({ name: 'id', description: 'Company UUID' })
   @ApiResponse({ status: 200, type: CompanyResponseDto })

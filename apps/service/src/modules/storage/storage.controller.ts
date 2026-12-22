@@ -18,6 +18,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiRoutePrefixesEnum, StorageApiRoutesEnum } from '@profilehub/types';
 import { StorageService } from './storage.service';
 import { UploadAvatarResponseDto } from './dto/upload-avatar-response.dto';
 import { UploadInstitutionLogoQueryDto } from './dto/upload-institution-logo-query.dto';
@@ -26,7 +27,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Storage')
 @ApiBearerAuth()
-@Controller('storage')
+@Controller(ApiRoutePrefixesEnum.STORAGE)
 export class StorageController {
   constructor(private readonly storageService: StorageService) {}
 
@@ -38,7 +39,7 @@ export class StorageController {
    * the authenticated user's profile.avatarUrl, and returns the
    * public URL.
    */
-  @Post('avatar')
+  @Post(StorageApiRoutesEnum.AVATAR)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -85,7 +86,7 @@ export class StorageController {
    * The client is responsible for including the returned URL in the
    * education create/update payload as `institutionLogoUrl`.
    */
-  @Post('institution-logo')
+  @Post(StorageApiRoutesEnum.INSTITUTION_LOGO)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
