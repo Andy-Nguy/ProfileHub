@@ -1,70 +1,57 @@
-import { apiClient, refreshAccessToken, getErrorMessage } from './api.service';
-import { ILoginDto, IRegisterDto, IVerifyEmailDto } from '@profilehub/types';
-import { toast } from 'sonner';
+import {
+  ApiRoutePrefixesEnum,
+  AuthApiRoutesEnum,
+  IAuthMeResponse,
+  ILoginDto,
+  ILoginResponse,
+  IMessageResponse,
+  IRefreshResponse,
+  IRegisterDto,
+  IVerifyEmailDto,
+} from '@profilehub/types';
+import { apiClient, refreshAccessToken } from './api.service';
+
+const AUTH_BASE = `/${ApiRoutePrefixesEnum.AUTH}`;
 
 export const authAPI = {
-  login: async ({ email, password }: ILoginDto) => {
-    try {
-      const response = await apiClient.post('/auth/login', { email, password });
-      toast.success('Login successful');
-      return response.data;
-    } catch (error) {
-      toast.error(`Login failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  login: async ({ email, password }: ILoginDto): Promise<ILoginResponse> => {
+    const response = await apiClient.post<ILoginResponse>(
+      `${AUTH_BASE}/${AuthApiRoutesEnum.LOGIN}`,
+      { email, password },
+    );
+    return response.data;
   },
 
-  register: async ({ username, email, password }: IRegisterDto) => {
-    try {
-      const response = await apiClient.post('/auth/register', { username, email, password });
-      toast.success('Registration successful');
-      return response.data;
-    } catch (error) {
-      toast.error(`Registration failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  register: async ({ username, email, password }: IRegisterDto): Promise<IMessageResponse> => {
+    const response = await apiClient.post<IMessageResponse>(
+      `${AUTH_BASE}/${AuthApiRoutesEnum.REGISTER}`,
+      { username, email, password },
+    );
+    return response.data;
   },
 
-  verifyEmail: async ({ email, code }: IVerifyEmailDto) => {
-    try {
-      const response = await apiClient.post('/auth/verify-email', { email, code });
-      toast.success('Email verified successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Email verification failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  verifyEmail: async ({ email, code }: IVerifyEmailDto): Promise<IMessageResponse> => {
+    const response = await apiClient.post<IMessageResponse>(
+      `${AUTH_BASE}/${AuthApiRoutesEnum.VERIFY_EMAIL}`,
+      { email, code },
+    );
+    return response.data;
   },
 
-  refresh: async () => {
-    try {
-      const accessToken = await refreshAccessToken();
-      return { accessToken };
-    } catch (error) {
-      // Refresh usually handled by interceptor, but we add error handling if called directly
-      toast.error(`Session refresh failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  refresh: async (): Promise<IRefreshResponse> => {
+    const accessToken = await refreshAccessToken();
+    return { accessToken };
   },
 
-  logout: async () => {
-    try {
-      const response = await apiClient.post('/auth/logout');
-      toast.success('Logged out successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Logout failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  logout: async (): Promise<IMessageResponse> => {
+    const response = await apiClient.post<IMessageResponse>(
+      `${AUTH_BASE}/${AuthApiRoutesEnum.LOGOUT}`,
+    );
+    return response.data;
   },
 
-  getMe: async () => {
-    try {
-      const response = await apiClient.get('/auth/me');
-      return response.data;
-    } catch (error) {
-      toast.error(`Get account info failed: ${getErrorMessage(error)}`);
-      throw error;
-    }
+  getMe: async (): Promise<IAuthMeResponse> => {
+    const response = await apiClient.get<IAuthMeResponse>(`${AUTH_BASE}/${AuthApiRoutesEnum.ME}`);
+    return response.data;
   },
 };

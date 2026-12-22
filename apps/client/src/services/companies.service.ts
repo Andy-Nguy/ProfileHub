@@ -1,20 +1,15 @@
-import { apiClient, getErrorMessage } from './api.service';
-import { ICompany } from '@profilehub/types';
-import { toast } from 'sonner';
+import { ApiRoutePrefixesEnum, CompaniesApiRoutesEnum, ICompany } from '@profilehub/types';
+import { apiClient } from './api.service';
+
+const COMPANIES_BASE = `/${ApiRoutePrefixesEnum.COMPANIES}`;
 
 export const companiesAPI = {
   searchCompanies: async (query: string): Promise<ICompany[]> => {
     if (!query) return [];
-    try {
-      const response = await apiClient.get<ICompany[]>(
-        `/companies/search?q=${encodeURIComponent(query)}`,
-      );
-      return response.data;
-    } catch (error) {
-      // Search usually doesn't show error toast to avoid noise, but we follow the style
-      toast.error(`Search companies failed: ${getErrorMessage(error)}`);
-      return [];
-    }
+    const response = await apiClient.get<ICompany[]>(
+      `${COMPANIES_BASE}/${CompaniesApiRoutesEnum.SEARCH}?q=${encodeURIComponent(query)}`,
+    );
+    return response.data;
   },
 
   createCompany: async (data: {
@@ -22,22 +17,16 @@ export const companiesAPI = {
     domain?: string;
     file?: File;
   }): Promise<ICompany> => {
-    try {
-      const formData = new FormData();
-      formData.append('name', data.name);
-      if (data.domain) {
-        formData.append('domain', data.domain);
-      }
-      if (data.file) {
-        formData.append('file', data.file);
-      }
-
-      const response = await apiClient.post<ICompany>('/companies', formData);
-      toast.success('Company created successfully');
-      return response.data;
-    } catch (error) {
-      toast.error(`Create company failed: ${getErrorMessage(error)}`);
-      throw error;
+    const formData = new FormData();
+    formData.append('name', data.name);
+    if (data.domain) {
+      formData.append('domain', data.domain);
     }
+    if (data.file) {
+      formData.append('file', data.file);
+    }
+
+    const response = await apiClient.post<ICompany>(COMPANIES_BASE, formData);
+    return response.data;
   },
 };

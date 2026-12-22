@@ -30,7 +30,7 @@ export const LoginPage: React.FC = () => {
           // context state reactively — no page reload needed.
           await authenticate(data.accessToken, {
             ...data.user,
-            displayName: data.user?.displayName ?? data.user?.username,
+            displayName: data.user?.profile?.displayName ?? data.user?.username,
           });
 
           if (data.needsOnboarding) {

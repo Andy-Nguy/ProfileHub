@@ -6,6 +6,7 @@ import {
 } from '../services/auth-session.service';
 import { authAPI } from '../services/auth-login.service';
 import { ApiError, setPendingAccessToken } from '../services/api.service';
+import { tokenStore } from '../lib/token-store';
 import { AuthUser } from '@profilehub/types';
 
 interface AuthContextValue {
@@ -52,11 +53,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    */
   const fetchAndApplyProfile = useCallback(
     async (accessToken: string) => {
+      tokenStore.set(accessToken);
       setPendingAccessToken(accessToken);
       try {
         const meRes = await authAPI.getMe();
-        const latestToken = getStoredAuthSession()?.accessToken ?? accessToken;
+        const latestToken = tokenStore.get() ?? getStoredAuthSession()?.accessToken ?? accessToken;
         if (meRes?.user) {
+          tokenStore.set(latestToken);
           setSession({ accessToken: latestToken, user: meRes.user });
           setNeedsOnboarding(meRes.needsOnboarding ?? false);
           setProfileCompletion(meRes.profileCompletion ?? 0);
@@ -78,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let cancelled = false;
 
     const dropSession = () => {
+      tokenStore.clear();
       clearSession();
       setNeedsOnboarding(false);
       setProfileCompletion(0);
@@ -157,6 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authenticate = useCallback(
     async (accessToken: string, user: AuthUser) => {
       // Optimistically set session so the UI can respond immediately
+      tokenStore.set(accessToken);
       setSession({ accessToken, user });
       setIsLoading(true);
       try {
@@ -173,6 +178,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * also calling POST /auth/logout to revoke the refresh token cookie.
    */
   const deauthenticate = useCallback(() => {
+    tokenStore.clear();
     clearSession();
     setNeedsOnboarding(false);
     setProfileCompletion(0);
