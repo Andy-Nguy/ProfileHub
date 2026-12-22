@@ -122,6 +122,7 @@ export class AuthController {
 
   @Public()
   @Post(AuthApiRoutesEnum.REFRESH)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh access token using refresh token cookie' })
   @ApiResponse({
@@ -159,6 +160,7 @@ export class AuthController {
 
   @Public()
   @Post(AuthApiRoutesEnum.LOGOUT)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Logout and revoke refresh token' })
   @ApiResponse({ status: 200, description: 'Logged out successfully', type: MessageResponseDto })

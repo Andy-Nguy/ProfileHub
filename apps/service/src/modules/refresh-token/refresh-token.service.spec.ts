@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { RefreshTokenEntity } from '../../entities/refresh-token.entity';
 import { hashToken } from '../../shared/helpers';
 import { RefreshTokenService } from './refresh-token.service';
+import { JwtSessionCacheService } from './jwt-session-cache.service';
 
 const ROTATION_GRACE_WINDOW_MS = 5_000;
 const MAX_LINEAGE_DEPTH = 10;
@@ -58,6 +59,10 @@ describe('RefreshTokenService', () => {
   };
   let configService: {
     getOrThrow: jest.Mock;
+  };
+  let jwtSessionCache: {
+    invalidateByJti: jest.Mock;
+    invalidateByUserId: jest.Mock;
   };
   let txResult: unknown;
   let txError: unknown;
@@ -117,10 +122,16 @@ describe('RefreshTokenService', () => {
       }),
     };
 
+    jwtSessionCache = {
+      invalidateByJti: jest.fn(),
+      invalidateByUserId: jest.fn(),
+    };
+
     service = new RefreshTokenService(
       refreshRepo as unknown as Repository<RefreshTokenEntity>,
       jwtService as unknown as JwtService,
       configService as unknown as ConfigService,
+      jwtSessionCache as unknown as JwtSessionCacheService,
     );
   });
 
@@ -152,6 +163,7 @@ describe('RefreshTokenService', () => {
       );
       expect(txError).toBeUndefined();
       expect(txResult).toEqual({ status: 'reuse_detected' });
+      expect(jwtSessionCache.invalidateByUserId).toHaveBeenCalledWith(TEST_USER_ID);
     });
 
     it('2. revokes all sessions when revoked token with live successor is replayed after the 5s grace window', async () => {
@@ -178,6 +190,7 @@ describe('RefreshTokenService', () => {
       );
       expect(txError).toBeUndefined();
       expect(txResult).toEqual({ status: 'reuse_detected' });
+      expect(jwtSessionCache.invalidateByUserId).toHaveBeenCalledWith(TEST_USER_ID);
     });
 
     it('3. returns idempotent grace access token when revokedAt is within 5s, successor is live, and tokenHash matches', async () => {
@@ -365,6 +378,20 @@ describe('RefreshTokenService', () => {
       refreshRepo.query.mockResolvedValueOnce([]);
 
       await expect(service.findValidTokenRecord(RAW_TOKEN)).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('cache invalidation', () => {
+    it('invalidates cached session by jti on revokeByJti', async () => {
+      await service.revokeByJti(OLD_JTI);
+
+      expect(jwtSessionCache.invalidateByJti).toHaveBeenCalledWith(OLD_JTI);
+    });
+
+    it('invalidates all cached sessions for user on revokeAllUserTokens', async () => {
+      await service.revokeAllUserTokens(TEST_USER_ID);
+
+      expect(jwtSessionCache.invalidateByUserId).toHaveBeenCalledWith(TEST_USER_ID);
     });
   });
 });

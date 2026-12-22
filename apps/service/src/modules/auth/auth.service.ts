@@ -13,7 +13,6 @@ import { ProfileEntity } from '../../entities/profile.entity';
 import { AppEventEnum } from '../../events/app-events.types';
 import { EventsService } from '../../events/events.service';
 import { UserService } from '../user/user.service';
-import { UsersRepository } from '../user/repositories/users.repository';
 import { OTP_EXPIRY_MINUTES, OtpService, OtpVerificationOutcome } from '../otp/otp.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
 
@@ -43,7 +42,6 @@ export class AuthService {
     private readonly eventsService: EventsService,
     private readonly dataSource: DataSource,
     private readonly profileService: ProfileService,
-    private readonly usersRepository: UsersRepository,
   ) {}
 
   private normalizeEmail(email: string): string {
@@ -378,7 +376,7 @@ export class AuthService {
    */
   async getUserProfile(userId: string): Promise<AuthMeResponseDto> {
     this.logger.debug('Fetching user profile details', { userId });
-    const user = await this.usersRepository.findActiveUserById(userId);
+    const user = await this.userService.findActiveUserById(userId);
 
     if (!user) {
       this.logger.debug('User not found or inactive', { userId });

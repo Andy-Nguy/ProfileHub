@@ -20,6 +20,13 @@ export class UserService {
     });
   }
 
+  async findActiveUserById(userId: string): Promise<User | null> {
+    return this.repo.findOne({
+      where: { id: userId },
+      withDeleted: true, // Fetch soft-deleted users so callers can explicitly reject them
+    });
+  }
+
   /**
    * Check if email or username is already taken in a single database query.
    * Throws ConflictException if so.

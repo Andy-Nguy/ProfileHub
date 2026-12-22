@@ -14,7 +14,6 @@ import { EventsService } from '../../events/events.service';
 import { OTP_EXPIRY_MINUTES, OtpService } from '../otp/otp.service';
 import { ProfileService } from '../profile/profile.service';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service';
-import { UsersRepository } from '../user/repositories/users.repository';
 import { UserService } from '../user/user.service';
 import { AuthService } from './auth.service';
 
@@ -24,6 +23,7 @@ describe('AuthService', () => {
     assertUnique: jest.Mock;
     createInactiveUser: jest.Mock;
     findByEmailWithPassword: jest.Mock;
+    findActiveUserById: jest.Mock;
     updateLastLogin: jest.Mock;
   };
   let otpService: {
@@ -42,9 +42,6 @@ describe('AuthService', () => {
   };
   let profileService: {
     getOnboardingStatus: jest.Mock;
-  };
-  let usersRepository: {
-    findActiveUserById: jest.Mock;
   };
   let txManager: {
     findOne: jest.Mock;
@@ -84,6 +81,7 @@ describe('AuthService', () => {
       assertUnique: jest.fn().mockResolvedValue(undefined),
       createInactiveUser: jest.fn().mockResolvedValue(makeUser()),
       findByEmailWithPassword: jest.fn(),
+      findActiveUserById: jest.fn(),
       updateLastLogin: jest.fn().mockResolvedValue(undefined),
     };
 
@@ -122,10 +120,6 @@ describe('AuthService', () => {
       }),
     };
 
-    usersRepository = {
-      findActiveUserById: jest.fn(),
-    };
-
     txManager = {
       findOne: jest.fn(),
       save: jest.fn().mockImplementation(async (entity: unknown) => entity),
@@ -145,7 +139,6 @@ describe('AuthService', () => {
       eventsService as unknown as EventsService,
       dataSource as unknown as DataSource,
       profileService as unknown as ProfileService,
-      usersRepository as unknown as UsersRepository,
     );
   });
 
