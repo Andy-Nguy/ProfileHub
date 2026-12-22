@@ -39,5 +39,5 @@
       }
     }
   ],
-  "defaultBase": "main"
+  "defaultBase": "develop"
 }

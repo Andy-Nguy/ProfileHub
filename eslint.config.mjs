@@ -36,12 +36,20 @@ export default [
           enforceBuildableLibDependency: false,
           allow: [],
           depConstraints: [
+            { sourceTag: 'scope:service', onlyDependOnLibsWithTags: ['type:types'] },
             { sourceTag: 'scope:client', onlyDependOnLibsWithTags: ['scope:shared'] },
-            { sourceTag: 'scope:service', onlyDependOnLibsWithTags: ['scope:shared'] },
             { sourceTag: 'scope:shared', onlyDependOnLibsWithTags: ['scope:shared'] },
           ],
         },
       ],
+    },
+  },
+
+  // Service-specific rules (flipped to 'error' once main.ts uses Nest Logger)
+  {
+    files: ['apps/service/src/**/*.ts'],
+    rules: {
+      'no-console': 'warn',
     },
   },
 

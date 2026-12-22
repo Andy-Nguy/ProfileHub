@@ -5,5 +5,5 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   coverageReporters: ['html'],
-  passWithNoTests: true,
+  passWithNoTests: false,
 };
