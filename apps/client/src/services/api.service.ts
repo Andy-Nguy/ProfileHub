@@ -90,11 +90,6 @@ function handleUnauthorized(): void {
 // bootstrap + React Strict Mode). Two parallel refreshes rotate the same cookie
 // and the loser looks like a logout.
 let refreshInFlight: Promise<string> | null = null;
-let pendingAccessToken: string | null = null;
-
-export function setPendingAccessToken(token: string | null): void {
-  pendingAccessToken = token;
-}
 
 async function parseJsonSafely(response: Response): Promise<unknown> {
   try {
@@ -158,7 +153,7 @@ class ApiClient {
   private readonly baseUrl = API_BASE_URL;
 
   private getAccessToken(): string | null {
-    return tokenStore.get() ?? pendingAccessToken;
+    return tokenStore.get();
   }
 
   private getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
@@ -216,7 +211,8 @@ class ApiClient {
     method: string,
     body?: unknown,
   ): Promise<{ data: T }> {
-    const isAuthEndpoint = AUTH_SKIP_RETRY_PATHS.some((path) => url.includes(path));
+    const pathname = url.split('?')[0];
+    const isAuthEndpoint = AUTH_SKIP_RETRY_PATHS.includes(pathname);
 
     const makeRequest = () => fetch(`${this.baseUrl}${url}`, this.buildFetchOptions(method, body));
 

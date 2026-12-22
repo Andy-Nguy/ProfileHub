@@ -28,7 +28,10 @@
     "account": "Account",
     "logout": "Logout",
     "loggingOut": "Logging out...",
-    "sharePortfolio": "Share Portfolio"
+    "sharePortfolio": "Share Portfolio",
+    "portfolioCopied": "Portfolio link copied to clipboard",
+    "copyFailed": "Could not copy portfolio link",
+    "guestLabel": "Guest Explorer"
   },
   "footer": {
     "brandDescription": "A professional portfolio platform helping you build your personal brand and connect with the community.",

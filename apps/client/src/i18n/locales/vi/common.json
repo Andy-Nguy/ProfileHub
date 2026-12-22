@@ -28,7 +28,10 @@
     "account": "Tài khoản",
     "logout": "Đăng xuất",
     "loggingOut": "Đang đăng xuất...",
-    "sharePortfolio": "Chia sẻ Portfolio"
+    "sharePortfolio": "Chia sẻ Portfolio",
+    "portfolioCopied": "Đã sao chép liên kết portfolio",
+    "copyFailed": "Không thể sao chép liên kết portfolio",
+    "guestLabel": "Khách khám phá"
   },
   "footer": {
     "brandDescription": "Nền tảng portfolio chuyên nghiệp giúp bạn xây dựng thương hiệu cá nhân và kết nối cộng đồng.",

@@ -2,32 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { useAuthSession } from '../../services/auth-session.service';
+import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLogout } from '../../hooks/useApi';
+import { AppRoutes, DASHBOARD_NAV_ITEMS } from '../../consts/routes';
 import { Button } from '../shared/Button';
 import { LanguageSwitcher } from '../shared/LanguageSwitcher';
 import { Logo } from '../shared/Logo';
 
-interface NavItem {
-  icon: string;
-  labelKey: string;
-  to: string;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { icon: 'account_circle', labelKey: 'nav.myProfile', to: '/profile' },
-  { icon: 'explore', labelKey: 'nav.discover', to: '/discovery' },
-  { icon: 'mail', labelKey: 'nav.messages', to: '/messages' },
-  { icon: 'insights', labelKey: 'nav.analytics', to: '/analytics' },
-  { icon: 'settings', labelKey: 'nav.settings', to: '/settings' },
-];
-
 export const TopAppBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAuthenticated } = useAuthSession();
-  const { deauthenticate } = useAuth();
+  const { user, isAuthenticated, deauthenticate } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -51,15 +37,32 @@ export const TopAppBar: React.FC = () => {
 
   const displayName = user?.displayName || user?.username || 'User';
   const userInitial = displayName.charAt(0).toUpperCase();
+  const shareUrl = user?.username ? `${window.location.origin}/u/${user.username}` : null;
+
+  const handleSharePortfolio = async () => {
+    if (!shareUrl) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(t('nav.portfolioCopied'));
+    } catch {
+      toast.error(t('nav.copyFailed'));
+    } finally {
+      setIsMobileNavOpen(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
+    } catch {
+      toast.error(t('errorGeneric'));
     } finally {
-      deauthenticate();
+      await deauthenticate();
       setIsMenuOpen(false);
       setIsMobileNavOpen(false);
-      navigate('/');
+      navigate(AppRoutes.HOME);
     }
   };
 
@@ -81,7 +84,7 @@ export const TopAppBar: React.FC = () => {
           {/* Logo */}
           <div
             className="flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-            onClick={() => navigate('/')}
+            onClick={() => navigate(AppRoutes.HOME)}
           >
             <Logo size="md" />
           </div>
@@ -89,9 +92,9 @@ export const TopAppBar: React.FC = () => {
           {/* Desktop Nav - Airy & Refined */}
           <nav className="hidden md:flex items-center gap-1 ml-4">
             {[
-              { to: '/discovery', label: t('nav.discover') },
-              { to: '/network', label: t('nav.network') },
-              { to: '/resources', label: t('nav.resources') },
+              { to: AppRoutes.DISCOVERY, label: t('nav.discover') },
+              { to: AppRoutes.NETWORK, label: t('nav.network') },
+              { to: AppRoutes.RESOURCES, label: t('nav.resources') },
             ].map((item) => (
               <Link
                 key={item.to}
@@ -128,13 +131,13 @@ export const TopAppBar: React.FC = () => {
             {!isAuthenticated ? (
               <div className="hidden md:flex items-center gap-3">
                 <button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate(AppRoutes.LOGIN)}
                   className="text-sm font-medium text-slate-600 px-4 py-2 rounded-full hover:bg-slate-100 transition-all active:scale-95"
                 >
                   {t('nav.signIn')}
                 </button>
                 <button
-                  onClick={() => navigate('/register')}
+                  onClick={() => navigate(AppRoutes.REGISTER)}
                   className="bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-slate-800 transition-all shadow-sm active:scale-95"
                 >
                   {t('nav.joinNow')}
@@ -212,7 +215,7 @@ export const TopAppBar: React.FC = () => {
             >
               <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 bg-white">
                 <div onClick={() => setIsMobileNavOpen(false)}>
-                  <Logo size="md" to="/" />
+                  <Logo size="md" to={AppRoutes.HOME} />
                 </div>
                 <button
                   onClick={() => setIsMobileNavOpen(false)}
@@ -236,10 +239,10 @@ export const TopAppBar: React.FC = () => {
               </div>
 
               <nav className="flex-1 px-3 py-4 space-y-1 bg-white overflow-y-auto">
-                {NAV_ITEMS.map((item) => {
+                {DASHBOARD_NAV_ITEMS.map((item) => {
                   const isActive =
                     location.pathname === item.to ||
-                    (item.to === '/discovery' && location.pathname.startsWith('/u/'));
+                    (item.to === AppRoutes.DISCOVERY && location.pathname.startsWith('/u/'));
                   return (
                     <Link
                       key={item.to}
@@ -263,19 +266,20 @@ export const TopAppBar: React.FC = () => {
                 })}
               </nav>
 
-              <div className="p-5 border-t border-slate-100 bg-slate-50/50">
-                <button
-                  className="w-full bg-slate-900 text-white font-medium text-sm py-3 rounded-xl hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-2"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                  }}
-                >
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-                    share
-                  </span>
-                  {t('nav.sharePortfolio')}
-                </button>
-              </div>
+              {shareUrl && (
+                <div className="p-5 border-t border-slate-100 bg-slate-50/50">
+                  <button
+                    type="button"
+                    className="w-full bg-slate-900 text-white font-medium text-sm py-3 rounded-xl hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-2"
+                    onClick={handleSharePortfolio}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                      share
+                    </span>
+                    {t('nav.sharePortfolio')}
+                  </button>
+                </div>
+              )}
             </aside>
           </div>,
           document.body,
