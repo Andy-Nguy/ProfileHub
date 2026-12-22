@@ -27,8 +27,7 @@ import {
   SocialLinkDto,
   SuccessResponseDto,
 } from './dto';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Public } from '../auth/decorators/public.decorator';
+import { CurrentUser, OptionalAuth, Public } from '../auth/decorators';
 
 @ApiTags('Profile')
 @ApiBearerAuth()
@@ -66,7 +65,7 @@ export class ProfileController {
   }
 
   // GET /profiles/u/:username → get full profile by username
-  @Public()
+  @OptionalAuth()
   @Get('u/:username')
   @ApiOperation({ summary: 'Get full public profile by username' })
   @ApiParam({ name: 'username', description: 'Username of the target user' })
@@ -76,8 +75,11 @@ export class ProfileController {
     description: 'Public profile retrieved successfully',
   })
   @ApiResponse({ status: 404, description: 'Profile not found' })
-  async getProfileByUsername(@Param('username') username: string): Promise<ProfileResponseDto> {
-    return this.profileService.getProfileByUsername(username);
+  async getProfileByUsername(
+    @Param('username') username: string,
+    @CurrentUser('id') requesterId?: string | null,
+  ): Promise<ProfileResponseDto> {
+    return this.profileService.getProfileByUsername(username, requesterId ?? undefined);
   }
 
   // PATCH /profiles/onboarding → complete first-time profile setup
@@ -108,8 +110,11 @@ export class ProfileController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
-  async getProfileById(@Param('id', ParseUUIDPipe) id: string): Promise<ProfileResponseDto> {
-    return this.profileService.getProfileByProfileId(id);
+  async getProfileById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<ProfileResponseDto> {
+    return this.profileService.getProfileByProfileId(id, userId);
   }
 
   // PATCH /profiles/me → update basic profile

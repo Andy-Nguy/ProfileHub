@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import {
   UpdateOnboardingDto,
   UpdateProfileDto,
@@ -12,7 +19,7 @@ import {
   DiscoveryQueryDto,
 } from './dto';
 import { ProfileRepository } from './profile.repository';
-import { ProfileEntity } from '../../entities';
+import { ProfileEntity, VisibilityTypeEnum } from '../../entities';
 import {
   toProfileResponseDto,
   toOnboardingStatusResponseDto,
@@ -33,6 +40,31 @@ export class ProfileService {
     }
     return profile;
   }
+
+  private canViewProfile(
+    ownerId: string,
+    visibility: VisibilityTypeEnum,
+    requesterId?: string,
+  ): boolean {
+    if (visibility === VisibilityTypeEnum.PUBLIC) {
+      return true;
+    }
+    return Boolean(requesterId) && ownerId === requesterId;
+  }
+
+  private handleDbError(error: unknown): never {
+    if (error instanceof QueryFailedError) {
+      const code = (error.driverError as { code?: string } | undefined)?.code;
+      if (code === '23505') {
+        throw new ConflictException('Resource already exists');
+      }
+      if (code === '23503') {
+        throw new BadRequestException('Referenced resource does not exist');
+      }
+    }
+    throw error;
+  }
+
   private calculateCompletion(profile: ProfileEntity | null): {
     completionPercent: number;
     needsOnboarding: boolean;
@@ -65,12 +97,19 @@ export class ProfileService {
     });
   }
 
-  async getProfileByProfileId(profileId: string): Promise<ProfileResponseDto> {
+  async getProfileByProfileId(
+    profileId: string,
+    requesterId: string,
+  ): Promise<ProfileResponseDto> {
     this.logger.debug(`Fetching full profile by profile ID: ${profileId}`);
     const user = await this.profileRepository.getFullProfileByProfileId(profileId);
 
-    if (!user || !user.profile) {
-      this.logger.debug(`Full profile query returned null for profile ID: ${profileId}`);
+    if (
+      !user ||
+      !user.profile ||
+      !this.canViewProfile(user.id, user.profile.visibility, requesterId)
+    ) {
+      this.logger.debug(`Profile ID ${profileId} not found or not visible to requester`);
       throw new NotFoundException(`Profile ${profileId} not found`);
     }
 
@@ -82,12 +121,19 @@ export class ProfileService {
     });
   }
 
-  async getProfileByUsername(username: string): Promise<ProfileResponseDto> {
+  async getProfileByUsername(
+    username: string,
+    requesterId?: string,
+  ): Promise<ProfileResponseDto> {
     this.logger.debug(`Fetching full profile by username: ${username}`);
     const user = await this.profileRepository.getFullProfileByUsername(username);
 
-    if (!user || !user.profile) {
-      this.logger.debug(`Full profile query returned null for username: ${username}`);
+    if (
+      !user ||
+      !user.profile ||
+      !this.canViewProfile(user.id, user.profile.visibility, requesterId)
+    ) {
+      this.logger.debug(`Username @${username} not found or not visible to requester`);
       throw new NotFoundException(`Profile for user @${username} not found`);
     }
 
@@ -137,9 +183,7 @@ export class ProfileService {
 
   // ── BASIC PROFILE UPDATE ──────────────────────────────────────────
   async upsertProfile(userId: string, dto: UpdateProfileDto): Promise<ProfileResponseDto> {
-    this.logger.debug(`Upserting basic profile fields for user ID: ${userId}`, {
-      dto,
-    });
+    this.logger.debug(`Upserting basic profile fields for user ID: ${userId}`);
     const payload = Object.fromEntries(
       Object.entries({
         displayName: dto.displayName,
@@ -153,15 +197,18 @@ export class ProfileService {
       }).filter(([, value]) => value !== undefined),
     );
 
-    const profile = await this.profileRepository.upsertProfileFields(userId, payload);
-    const { completionPercent, needsOnboarding } = this.calculateCompletion(profile);
-    this.logger.debug(`Basic profile fields upserted successfully for user ID: ${userId}`, {
-      profileId: profile.id,
-    });
-    return toProfileResponseDto(profile, {
-      completionPercent,
-      needsOnboarding,
-    });
+    await this.profileRepository.upsertProfileFields(userId, payload);
+    return this.getUserFullProfile(userId);
+  }
+
+  async updateAvatarUrl(
+    userId: string,
+    avatarUrl: string,
+  ): Promise<{ previousAvatarUrl: string | null }> {
+    const existing = await this.profileRepository.findProfileByUserId(userId);
+    const previousAvatarUrl = existing?.avatarUrl ?? null;
+    await this.profileRepository.upsertProfileFields(userId, { avatarUrl });
+    return { previousAvatarUrl };
   }
 
   // ── CV SECTION CRUD: SKILL ────────────────────────────────────────
@@ -172,7 +219,11 @@ export class ProfileService {
     if (await this.profileRepository.existsSkillByNormalizedName(profile.id, dto.name)) {
       throw new ConflictException('Skill already exists');
     }
-    await this.profileRepository.createSkill(profile.id, dto);
+    try {
+      await this.profileRepository.createSkill(profile.id, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     return { success: true };
   }
 
@@ -181,7 +232,15 @@ export class ProfileService {
       dto,
     });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const skill = await this.profileRepository.updateSkill(profile.id, skillId, dto);
+    if (await this.profileRepository.existsSkillByNormalizedName(profile.id, dto.name, skillId)) {
+      throw new ConflictException('Skill already exists');
+    }
+    let skill = null;
+    try {
+      skill = await this.profileRepository.updateSkill(profile.id, skillId, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     if (!skill) {
       throw new NotFoundException('Skill not found');
     }
@@ -204,7 +263,11 @@ export class ProfileService {
       dto,
     });
     const profile = await this.getRequiredProfileByUserId(userId);
-    await this.profileRepository.createExperience(profile.id, dto);
+    try {
+      await this.profileRepository.createExperience(profile.id, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     return { success: true };
   }
 
@@ -215,7 +278,12 @@ export class ProfileService {
   ): Promise<SuccessResponse> {
     this.logger.debug(`Updating experience ID: ${expId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const exp = await this.profileRepository.updateExperience(profile.id, expId, dto);
+    let exp = null;
+    try {
+      exp = await this.profileRepository.updateExperience(profile.id, expId, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     if (!exp) {
       throw new NotFoundException('Experience not found');
     }
@@ -236,7 +304,11 @@ export class ProfileService {
   async createEducation(userId: string, dto: EducationDto): Promise<SuccessResponse> {
     this.logger.debug(`Creating new education for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    await this.profileRepository.createEducation(profile.id, dto);
+    try {
+      await this.profileRepository.createEducation(profile.id, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     return { success: true };
   }
 
@@ -247,7 +319,12 @@ export class ProfileService {
   ): Promise<SuccessResponse> {
     this.logger.debug(`Updating education ID: ${eduId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const edu = await this.profileRepository.updateEducation(profile.id, eduId, dto);
+    let edu = null;
+    try {
+      edu = await this.profileRepository.updateEducation(profile.id, eduId, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     if (!edu) {
       throw new NotFoundException('Education not found');
     }
@@ -273,7 +350,11 @@ export class ProfileService {
     if (await this.profileRepository.existsSocialLinkByPlatform(profile.id, dto.platform)) {
       throw new ConflictException('Social link for this platform already exists');
     }
-    await this.profileRepository.createSocialLink(profile.id, dto);
+    try {
+      await this.profileRepository.createSocialLink(profile.id, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     return { success: true };
   }
 
@@ -284,7 +365,17 @@ export class ProfileService {
   ): Promise<SuccessResponse> {
     this.logger.debug(`Updating social link ID: ${linkId} for user ID: ${userId}`, { dto });
     const profile = await this.getRequiredProfileByUserId(userId);
-    const sl = await this.profileRepository.updateSocialLink(profile.id, linkId, dto);
+    if (
+      await this.profileRepository.existsSocialLinkByPlatform(profile.id, dto.platform, linkId)
+    ) {
+      throw new ConflictException('Social link for this platform already exists');
+    }
+    let sl = null;
+    try {
+      sl = await this.profileRepository.updateSocialLink(profile.id, linkId, dto);
+    } catch (error) {
+      this.handleDbError(error);
+    }
     if (!sl) {
       throw new NotFoundException('Social link not found');
     }
