@@ -16,7 +16,7 @@ function getYearString(value?: string | Date | null): string {
     return '';
   }
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : String(date.getFullYear());
+  return Number.isNaN(date.getTime()) ? '' : String(date.getUTCFullYear());
 }
 
 /**

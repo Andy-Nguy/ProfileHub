@@ -7,9 +7,10 @@ export function useOnboarding() {
   const { refreshUser } = useAuth();
 
   return useMutation<OnboardingStatusResponse, unknown, UpdateOnboardingDto>({
-    mutationFn: (dto) => profileAPI.updateOnboarding(dto),
-    onSuccess: async () => {
+    mutationFn: async (dto) => {
+      const response = await profileAPI.updateOnboarding(dto);
       await refreshUser();
+      return response;
     },
   });
 }
