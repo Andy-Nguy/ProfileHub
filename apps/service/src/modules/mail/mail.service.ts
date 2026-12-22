@@ -60,7 +60,9 @@ export class MailService {
     } catch (error) {
       const stack = error instanceof Error ? error.stack : undefined;
       this.logger.error(`Failed to send verification email to ${email}`, stack);
-      throw new InternalServerErrorException('Unable to send verification email. Please try again later.');
+      throw new InternalServerErrorException(
+        'Unable to send verification email. Please try again later.',
+      );
     }
   }
 }

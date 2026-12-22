@@ -23,7 +23,7 @@ export class RefreshTokenService {
     private readonly refreshRepo: Repository<RefreshTokenEntity>,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
-  ) { }
+  ) {}
 
   /**
    * Generate a new access + refresh token pair.
@@ -157,9 +157,7 @@ export class RefreshTokenService {
         // overlapping refresh). Re-issue an access token for the live successor
         // and do not rotate again or overwrite the cookie.
         if (successorActive && tokenRecord.replacedByJti) {
-          this.logger.debug(
-            `Idempotent refresh after rotation for user ${tokenRecord.userId}`,
-          );
+          this.logger.debug(`Idempotent refresh after rotation for user ${tokenRecord.userId}`);
           return {
             accessToken: this.signAccessToken({
               sub: payload.sub,
@@ -184,9 +182,7 @@ export class RefreshTokenService {
             revokedReason: 'reuse_or_security',
           },
         );
-        throw new UnauthorizedException(
-          'Token reuse detected. All sessions invalidated.',
-        );
+        throw new UnauthorizedException('Token reuse detected. All sessions invalidated.');
       }
 
       // Step 6: Expired token.
@@ -240,9 +236,7 @@ export class RefreshTokenService {
    * Validate a refresh token (read-only — for logout only).
    * Does NOT rotate — just finds the record by JTI after signature check.
    */
-  async findValidTokenRecord(
-    rawToken: string,
-  ): Promise<{ userId: string; jti: string }> {
+  async findValidTokenRecord(rawToken: string): Promise<{ userId: string; jti: string }> {
     let payload: JwtPayload;
     try {
       payload = this.jwtService.verify<JwtPayload>(rawToken, {

@@ -16,4 +16,3 @@ export class CreateCompanyDto {
   @Transform(({ value }) => value?.trim()?.toLowerCase() || undefined)
   domain?: string;
 }
-

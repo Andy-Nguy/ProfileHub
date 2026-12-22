@@ -18,9 +18,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     const isHttpException = exception instanceof HttpException;
-    const status = isHttpException
-      ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = isHttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
 
     let message: string | object = 'Internal server error';
     let errorName = 'InternalServerError';
@@ -39,11 +37,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     } else {
       // Log unexpected 500 error on server, never leak SQL or stack details to client
-      const stack =
-        exception instanceof Error ? exception.stack : String(exception);
-      this.logger.error(
-        `Unhandled exception on ${request.method} ${request.url}: ${stack}`,
-      );
+      const stack = exception instanceof Error ? exception.stack : String(exception);
+      this.logger.error(`Unhandled exception on ${request.method} ${request.url}: ${stack}`);
     }
 
     response.status(status).json({

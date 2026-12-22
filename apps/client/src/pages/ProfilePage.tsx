@@ -14,16 +14,9 @@ import { SkillsSection } from '../components/profile/SkillsSection';
 import { ProfileResponse, profileAPI } from '../services/profile.service';
 import { useAuth } from '../contexts/AuthContext';
 import { IEducation, IExperience, ISocialLink } from '@profilehub/types';
-import {
-  M3Card,
-  EndorsementButton,
-  ProfileHeader,
-  TimelineSection,
-} from '@profilehub/ui';
+import { M3Card, EndorsementButton, ProfileHeader, TimelineSection } from '@profilehub/ui';
 import { DashboardLoader } from '../components/shared/LottieLoader';
 import { useMinimumLoading } from '../hooks/useMinimumLoading';
-
-
 
 /**
  * ProfilePage — unified single-page profile view.
@@ -36,7 +29,7 @@ export const ProfilePage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { user } = useAuth();
   const { t } = useTranslation('profile');
-  
+
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -81,7 +74,9 @@ export const ProfilePage: React.FC = () => {
     try {
       const res = await profileAPI.uploadAvatar(file);
       // Update local profile state directly so UI responds instantly
-      setProfile((prev: ProfileResponse | null) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : prev));
+      setProfile((prev: ProfileResponse | null) =>
+        prev ? { ...prev, avatarUrl: res.avatarUrl } : prev,
+      );
     } catch (error) {
       console.error('Avatar upload failed', error);
     } finally {
@@ -159,33 +154,47 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <>
-
       {/* ── Dialogs ─────────────────────────────────── */}
       {isOwnProfile && profile && (
         <>
-          <AvatarEditDialog 
-            isOpen={avatarDialogOpen} 
-            onClose={() => setAvatarDialogOpen(false)} 
-            currentAvatarUrl={profile.avatarUrl} 
+          <AvatarEditDialog
+            isOpen={avatarDialogOpen}
+            onClose={() => setAvatarDialogOpen(false)}
+            currentAvatarUrl={profile.avatarUrl}
             onUpload={handleAvatarUpload}
             isUploading={avatarUploading}
           />
-          <BasicInfoDialog isOpen={basicInfoOpen} onClose={() => setBasicInfoOpen(false)} profile={profile} onSuccess={fetchProfile} />
-          <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} profile={profile} onSuccess={fetchProfile} />
-          <SkillsDialog isOpen={skillsOpen} onClose={() => setSkillsOpen(false)} profile={profile} onSuccess={fetchProfile} />
-          <ExperienceDialog 
-            isOpen={expState.isOpen} 
-            onClose={() => setExpState({ isOpen: false })} 
-            experienceId={expState.id} 
-            initialData={expState.data} 
-            onSuccess={fetchProfile} 
+          <BasicInfoDialog
+            isOpen={basicInfoOpen}
+            onClose={() => setBasicInfoOpen(false)}
+            profile={profile}
+            onSuccess={fetchProfile}
           />
-          <EducationDialog 
-            isOpen={eduState.isOpen} 
-            onClose={() => setEduState({ isOpen: false })} 
-            educationId={eduState.id} 
-            initialData={eduState.data} 
-            onSuccess={fetchProfile} 
+          <AboutDialog
+            isOpen={aboutOpen}
+            onClose={() => setAboutOpen(false)}
+            profile={profile}
+            onSuccess={fetchProfile}
+          />
+          <SkillsDialog
+            isOpen={skillsOpen}
+            onClose={() => setSkillsOpen(false)}
+            profile={profile}
+            onSuccess={fetchProfile}
+          />
+          <ExperienceDialog
+            isOpen={expState.isOpen}
+            onClose={() => setExpState({ isOpen: false })}
+            experienceId={expState.id}
+            initialData={expState.data}
+            onSuccess={fetchProfile}
+          />
+          <EducationDialog
+            isOpen={eduState.isOpen}
+            onClose={() => setEduState({ isOpen: false })}
+            educationId={eduState.id}
+            initialData={eduState.data}
+            onSuccess={fetchProfile}
           />
         </>
       )}
@@ -194,7 +203,6 @@ export const ProfilePage: React.FC = () => {
       <main className="flex-1 md:ml-72 flex flex-col min-h-[calc(100vh-64px)]">
         <div className="flex-1 bg-surface py-[32px] px-[16px] md:px-gutter">
           <div className="max-w-[1280px] mx-auto space-y-6">
-
             {/* ── Profile Header ─────────────────────────────────── */}
             <motion.section
               initial={{ opacity: 0, y: 16 }}
@@ -235,7 +243,9 @@ export const ProfilePage: React.FC = () => {
                       onClick={handleShare}
                       className="flex items-center gap-2 border border-outline-variant text-primary font-label-lg text-label-lg px-5 py-2.5 rounded-full hover:bg-surface-container-low transition-colors"
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>share</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                        share
+                      </span>
                       {t('page.share')}
                     </button>
                   </>
@@ -246,7 +256,9 @@ export const ProfilePage: React.FC = () => {
                       to="/discovery"
                       className="flex items-center gap-1.5 border border-outline-variant text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-full hover:bg-surface-container-low transition-colors mr-auto"
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>arrow_back</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                        arrow_back
+                      </span>
                       {t('page.backToDiscovery')}
                     </Link>
 
@@ -254,7 +266,9 @@ export const ProfilePage: React.FC = () => {
                       onClick={handleShare}
                       className="flex items-center gap-2 border border-outline-variant text-primary font-label-lg text-label-lg px-5 py-2.5 rounded-full hover:bg-surface-container-low transition-colors"
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>share</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                        share
+                      </span>
                       {t('page.share')}
                     </button>
 
@@ -266,21 +280,31 @@ export const ProfilePage: React.FC = () => {
 
             {/* ── Main Grid ──────────────────────────────────────── */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
               {/* Left: About + Timeline */}
               <div className="lg:col-span-2 space-y-6">
                 {profile.bio && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
                     <M3Card>
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-title-lg text-title-lg text-on-surface">{t('page.about')}</h3>
+                        <h3 className="font-title-lg text-title-lg text-on-surface">
+                          {t('page.about')}
+                        </h3>
                         {isOwnProfile && (
                           <button
                             onClick={() => setAboutOpen(true)}
                             className="text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-full p-1.5 transition-colors"
                             aria-label="Edit about"
                           >
-                            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>edit</span>
+                            <span
+                              className="material-symbols-outlined"
+                              style={{ fontSize: '18px' }}
+                            >
+                              edit
+                            </span>
                           </button>
                         )}
                       </div>
@@ -291,7 +315,11 @@ export const ProfilePage: React.FC = () => {
                   </motion.div>
                 )}
 
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                >
                   <TimelineSection
                     title={t('page.experience')}
                     icon="work"
@@ -304,24 +332,34 @@ export const ProfilePage: React.FC = () => {
                       badge: exp.employmentType,
                       location: exp.location ?? undefined,
                       logoUrl: exp.companyDetails?.logoUrl ?? undefined,
-                      onEdit: isOwnProfile ? () => setExpState({ isOpen: true, id: exp.id, data: exp }) : undefined,
+                      onEdit: isOwnProfile
+                        ? () => setExpState({ isOpen: true, id: exp.id, data: exp })
+                        : undefined,
                     }))}
                     onAdd={isOwnProfile ? () => setExpState({ isOpen: true }) : undefined}
                   />
                 </motion.div>
 
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                >
                   <TimelineSection
                     title={t('page.education')}
                     icon="school"
                     items={profile.educations.map((edu: IEducation) => ({
                       id: edu.id,
                       title: edu.institution,
-                      subtitle: [edu.degree, edu.fieldOfStudy ? `in ${edu.fieldOfStudy}` : ''].filter(Boolean).join(' '),
+                      subtitle: [edu.degree, edu.fieldOfStudy ? `in ${edu.fieldOfStudy}` : '']
+                        .filter(Boolean)
+                        .join(' '),
                       dateRange: formatYearRange(edu.startDate, edu.endDate, edu.isCurrent),
                       description: edu.description ?? undefined,
                       logoUrl: edu.institutionLogoUrl ?? undefined,
-                      onEdit: isOwnProfile ? () => setEduState({ isOpen: true, id: edu.id, data: edu }) : undefined,
+                      onEdit: isOwnProfile
+                        ? () => setEduState({ isOpen: true, id: edu.id, data: edu })
+                        : undefined,
                     }))}
                     onAdd={isOwnProfile ? () => setEduState({ isOpen: true }) : undefined}
                   />
@@ -330,7 +368,11 @@ export const ProfilePage: React.FC = () => {
 
               {/* Right: Skills + Social */}
               <div className="space-y-6">
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }}>
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.4 }}
+                >
                   <SkillsSection
                     skills={profile.skills}
                     isOwner={isOwnProfile}
@@ -338,14 +380,20 @@ export const ProfilePage: React.FC = () => {
                   />
                 </motion.div>
 
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45 }}>
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.45 }}
+                >
                   <M3Card>
                     <h3 className="font-title-lg text-title-lg text-on-surface mb-4 flex items-center gap-2">
                       <span className="material-symbols-outlined text-primary">verified</span>
                       {t('page.endorsements')}
                     </h3>
                     <div className="flex items-center justify-between">
-                      <span className="font-body-lg text-body-lg text-on-surface-variant">{t('page.total')}</span>
+                      <span className="font-body-lg text-body-lg text-on-surface-variant">
+                        {t('page.total')}
+                      </span>
                       <EndorsementButton count={profile.likesCount} isEndorsed={isOwnProfile} />
                     </div>
                   </M3Card>
@@ -379,14 +427,20 @@ export const ProfilePage: React.FC = () => {
                         title={link.platform}
                       >
                         <span className="material-symbols-outlined">
-                          {link.platform === 'github' ? 'code' : 
-                           link.platform === 'linkedin' ? 'work' : 
-                           link.platform === 'twitter' ? 'chat' : 'link'}
+                          {link.platform === 'github'
+                            ? 'code'
+                            : link.platform === 'linkedin'
+                              ? 'work'
+                              : link.platform === 'twitter'
+                                ? 'chat'
+                                : 'link'}
                         </span>
                       </a>
                     ))}
                     {(!profile.socialLinks || profile.socialLinks.length === 0) && (
-                      <p className="text-on-primary-fixed-variant text-body-md">{t('page.noSocialLinks')}</p>
+                      <p className="text-on-primary-fixed-variant text-body-md">
+                        {t('page.noSocialLinks')}
+                      </p>
                     )}
                   </div>
                 </motion.div>
@@ -400,7 +454,8 @@ export const ProfilePage: React.FC = () => {
                     className="bg-surface-container-low rounded-[16px] p-5 border border-outline-variant"
                   >
                     <p className="font-label-lg text-label-lg text-on-surface-variant mb-3">
-                      {t('page.profileCompletion')} <span className="text-primary font-bold">{profile.completionPercent}%</span>
+                      {t('page.profileCompletion')}{' '}
+                      <span className="text-primary font-bold">{profile.completionPercent}%</span>
                     </p>
                     <div className="w-full bg-surface-variant rounded-full h-2 overflow-hidden">
                       <div

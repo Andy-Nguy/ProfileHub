@@ -59,7 +59,7 @@ const App: React.FC = () => {
             {/* ── Dashboard Layout Routes ───────────────────────────── */}
             <Route element={<DashboardLayout />}>
               <Route path="/discovery" element={<DiscoveryPage />} />
-              
+
               {/* Own profile shortcut */}
               <Route
                 path="/profile"
@@ -74,14 +74,50 @@ const App: React.FC = () => {
               <Route path="/u/:username" element={<ProfilePage />} />
 
               {/* Coming Soon Pages */}
-              <Route path="/messages"  element={<ProtectedRoute><ComingSoonPage title="Messages" icon="mail" /></ProtectedRoute>} />
-              <Route path="/network"   element={<ProtectedRoute><ComingSoonPage title="Network" icon="group" /></ProtectedRoute>} />
-              <Route path="/resources" element={<ComingSoonPage title="Resources" icon="folder" />} />
-              <Route path="/analytics" element={<ProtectedRoute><ComingSoonPage title="Analytics" icon="insights" /></ProtectedRoute>} />
-              <Route path="/settings"  element={<ProtectedRoute><ComingSoonPage title="Settings" icon="settings" /></ProtectedRoute>} />
+              <Route
+                path="/messages"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoonPage title="Messages" icon="mail" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/network"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoonPage title="Network" icon="group" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/resources"
+                element={<ComingSoonPage title="Resources" icon="folder" />}
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoonPage title="Analytics" icon="insights" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoonPage title="Settings" icon="settings" />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
 
-            <Route path="*" element={<ComingSoonPage title="Page Not Found" icon="search_off" hasSideNav={false} />} />
+            <Route
+              path="*"
+              element={
+                <ComingSoonPage title="Page Not Found" icon="search_off" hasSideNav={false} />
+              }
+            />
           </Routes>
         </Suspense>
       </div>

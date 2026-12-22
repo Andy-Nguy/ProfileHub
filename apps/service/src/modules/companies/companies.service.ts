@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { CompanyEntity } from '../../entities/company.entity';
 import { StorageService } from '../storage/storage.service';
@@ -33,10 +28,7 @@ export class CompaniesService {
     return company;
   }
 
-  async create(
-    dto: CreateCompanyDto,
-    file?: Express.Multer.File,
-  ): Promise<CompanyEntity> {
+  async create(dto: CreateCompanyDto, file?: Express.Multer.File): Promise<CompanyEntity> {
     const name = dto.name.trim();
     const domain = dto.domain?.trim().toLowerCase() || null;
 
@@ -70,4 +62,3 @@ export class CompaniesService {
     }
   }
 }
-

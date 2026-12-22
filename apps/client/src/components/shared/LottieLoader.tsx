@@ -16,10 +16,7 @@ interface LottieLoaderProps {
  * LottieLoader — page loading indicator (staggered Loading.. animation).
  * Use the higher-level exports (DashboardLoader / FullScreenLoader) instead.
  */
-export const LottieLoader: React.FC<LottieLoaderProps> = ({
-  label,
-  className = '',
-}) => (
+export const LottieLoader: React.FC<LottieLoaderProps> = ({ label, className = '' }) => (
   <div
     className={`flex flex-col items-center justify-center ${className}`}
     role="status"

@@ -32,3 +32,10 @@ export interface ISkill {
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+
+export interface CreateSkillDto {
+  name: string;
+  category?: SkillCategory;
+}
+
+export type UpdateSkillDto = Partial<CreateSkillDto>;

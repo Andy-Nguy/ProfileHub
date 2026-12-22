@@ -16,15 +16,10 @@ const LETTERS: Array<{ char: string; className: string }> = [
 /**
  * LetterLoader — staggered opacity "Loading.." indicator.
  */
-export const LetterLoader: React.FC<{ className?: string }> = ({
-  className = '',
-}) => (
+export const LetterLoader: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div className={`${styles.loader} ${className}`} aria-hidden="true">
     {LETTERS.map((letter, index) => (
-      <span
-        key={`${letter.char}-${index}`}
-        className={`${styles.letter} ${letter.className}`}
-      >
+      <span key={`${letter.char}-${index}`} className={`${styles.letter} ${letter.className}`}>
         {letter.char}
       </span>
     ))}

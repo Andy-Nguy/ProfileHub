@@ -8,13 +8,9 @@ import { CompaniesService } from './companies.service';
 import { CompanyMapper } from './mappers/company.mapper';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([CompanyEntity]),
-    StorageModule,
-  ],
+  imports: [TypeOrmModule.forFeature([CompanyEntity]), StorageModule],
   controllers: [CompaniesController],
   providers: [CompaniesService, CompanyRepository, CompanyMapper],
   exports: [CompaniesService, CompanyRepository],
 })
 export class CompaniesModule {}
-

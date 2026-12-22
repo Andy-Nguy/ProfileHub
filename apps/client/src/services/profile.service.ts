@@ -5,8 +5,6 @@ import {
   CreateSocialLinkDto,
   UpdateProfileDto,
   UpdateOnboardingDto,
-} from '@profilehub/data-access';
-import {
   SuccessResponse,
   ProfileResponse,
   DiscoveryFeedResponse,
@@ -207,7 +205,10 @@ export const profileAPI = {
 
   updateSocialLink: async (id: string, data: CreateSocialLinkDto): Promise<SuccessResponse> => {
     try {
-      const response = await apiClient.put<SuccessResponse>(`/profiles/me/social-links/${id}`, data);
+      const response = await apiClient.put<SuccessResponse>(
+        `/profiles/me/social-links/${id}`,
+        data,
+      );
       toast.success('Social link updated successfully');
       return response.data;
     } catch (error) {

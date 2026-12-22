@@ -32,3 +32,17 @@ export interface IExperience {
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+
+export interface CreateExperienceDto {
+  title: string;
+  company: string;
+  companyId?: string | null;
+  location?: string | null;
+  employmentType?: EmploymentType;
+  startDate: string | Date;
+  endDate?: string | Date | null;
+  isCurrent?: boolean;
+  description?: string;
+}
+
+export type UpdateExperienceDto = Partial<CreateExperienceDto>;

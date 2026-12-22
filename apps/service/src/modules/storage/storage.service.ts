@@ -16,9 +16,9 @@ const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 // ── Magic bytes for supported image formats ────────────────────────────────────
 // Each entry: [offset, bytes] – checks a signature at a specific offset in the buffer
 const IMAGE_MAGIC: Array<{ offset: number; bytes: number[] }> = [
-  { offset: 0, bytes: [0xff, 0xd8, 0xff] },                         // JPEG
+  { offset: 0, bytes: [0xff, 0xd8, 0xff] }, // JPEG
   { offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }, // PNG
-  { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] },                  // RIFF (WebP container)
+  { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF (WebP container)
 ];
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -38,10 +38,7 @@ export class StorageService {
 
   // ── Public ────────────────────────────────────────────────────────────────────
 
-  async uploadAvatar(
-    userId: string,
-    file: Express.Multer.File,
-  ): Promise<{ avatarUrl: string }> {
+  async uploadAvatar(userId: string, file: Express.Multer.File): Promise<{ avatarUrl: string }> {
     this.logger.debug(`Initiating avatar upload for user ID: ${userId}, size: ${file?.size} bytes`);
     this.validateFile(file);
 
@@ -57,9 +54,7 @@ export class StorageService {
 
     if (error) {
       this.logger.debug(`Supabase upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload avatar: ${error.message}`,
-      );
+      throw new InternalServerErrorException(`Failed to upload avatar: ${error.message}`);
     }
 
     this.logger.debug(`Supabase upload completed successfully for path: ${storagePath}`);
@@ -73,16 +68,17 @@ export class StorageService {
 
     // Persist avatarUrl in the profiles table via repository
     await this.profileRepository.upsertProfileFields(userId, { avatarUrl });
-    this.logger.debug(`Successfully persisted avatar URL to profile DB record for user ID: ${userId}`);
+    this.logger.debug(
+      `Successfully persisted avatar URL to profile DB record for user ID: ${userId}`,
+    );
 
     return { avatarUrl };
   }
 
-  async uploadCompanyLogo(
-    domain: string,
-    file: Express.Multer.File,
-  ): Promise<string> {
-    this.logger.debug(`Initiating company logo upload for domain: ${domain}, size: ${file?.size} bytes`);
+  async uploadCompanyLogo(domain: string, file: Express.Multer.File): Promise<string> {
+    this.logger.debug(
+      `Initiating company logo upload for domain: ${domain}, size: ${file?.size} bytes`,
+    );
     this.validateFile(file);
 
     const storagePath = this.buildCompanyLogoPath(domain, file);
@@ -96,10 +92,10 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.debug(`Supabase company logo upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload company logo: ${error.message}`,
+      this.logger.debug(
+        `Supabase company logo upload failed for path: ${storagePath}. Error: ${error.message}`,
       );
+      throw new InternalServerErrorException(`Failed to upload company logo: ${error.message}`);
     }
 
     const { data: publicUrlData } = this.supabase.storage
@@ -110,11 +106,10 @@ export class StorageService {
     return publicUrlData.publicUrl;
   }
 
-  async uploadInstitutionLogo(
-    institutionName: string,
-    file: Express.Multer.File,
-  ): Promise<string> {
-    this.logger.debug(`Initiating institution logo upload for: ${institutionName}, size: ${file?.size} bytes`);
+  async uploadInstitutionLogo(institutionName: string, file: Express.Multer.File): Promise<string> {
+    this.logger.debug(
+      `Initiating institution logo upload for: ${institutionName}, size: ${file?.size} bytes`,
+    );
     this.validateFile(file);
 
     const storagePath = this.buildInstitutionLogoPath(institutionName, file);
@@ -128,10 +123,10 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.debug(`Supabase institution logo upload failed for path: ${storagePath}. Error: ${error.message}`);
-      throw new InternalServerErrorException(
-        `Failed to upload institution logo: ${error.message}`,
+      this.logger.debug(
+        `Supabase institution logo upload failed for path: ${storagePath}. Error: ${error.message}`,
       );
+      throw new InternalServerErrorException(`Failed to upload institution logo: ${error.message}`);
     }
 
     const { data: publicUrlData } = this.supabase.storage
@@ -155,27 +150,25 @@ export class StorageService {
     }
 
     if (file.size > MAX_SIZE_BYTES) {
-      this.logger.debug(`Validation failed: File size ${file.size} exceeds max allowed ${MAX_SIZE_BYTES}`);
-      throw new BadRequestException(
-        `File too large. Maximum allowed size is 2 MB.`,
+      this.logger.debug(
+        `Validation failed: File size ${file.size} exceeds max allowed ${MAX_SIZE_BYTES}`,
       );
+      throw new BadRequestException(`File too large. Maximum allowed size is 2 MB.`);
     }
 
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype as typeof ALLOWED_MIME_TYPES[number])) {
+    if (!ALLOWED_MIME_TYPES.includes(file.mimetype as (typeof ALLOWED_MIME_TYPES)[number])) {
       this.logger.debug(`Validation failed: Invalid MIME type: ${file.mimetype}`);
-      throw new BadRequestException(
-        `Invalid file type. Allowed types: jpeg, png, webp.`,
-      );
+      throw new BadRequestException(`Invalid file type. Allowed types: jpeg, png, webp.`);
     }
 
     if (!this.hasMagicBytes(file.buffer)) {
       this.logger.debug(`Validation failed: File headers magic bytes check failed`);
-      throw new BadRequestException(
-        'File content does not match a valid image. Rejected.',
-      );
+      throw new BadRequestException('File content does not match a valid image. Rejected.');
     }
 
-    this.logger.debug(`File validated successfully: MIME type ${file.mimetype}, size: ${file.size}`);
+    this.logger.debug(
+      `File validated successfully: MIME type ${file.mimetype}, size: ${file.size}`,
+    );
   }
 
   /**
@@ -183,9 +176,7 @@ export class StorageService {
    * Prevents spoofed extensions / MIME types.
    */
   private hasMagicBytes(buffer: Buffer): boolean {
-    return IMAGE_MAGIC.some(({ offset, bytes }) =>
-      bytes.every((b, i) => buffer[offset + i] === b),
-    );
+    return IMAGE_MAGIC.some(({ offset, bytes }) => bytes.every((b, i) => buffer[offset + i] === b));
   }
 
   /**

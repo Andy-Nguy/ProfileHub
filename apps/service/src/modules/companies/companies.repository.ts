@@ -45,4 +45,3 @@ export class CompanyRepository {
     return this.companyRepo.save(company);
   }
 }
-

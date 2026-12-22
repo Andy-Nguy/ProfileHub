@@ -21,4 +21,3 @@ export class UpdateOnboardingDto extends UpsertProfileDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   headline: string;
 }
-

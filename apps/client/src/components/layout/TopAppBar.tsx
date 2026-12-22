@@ -17,10 +17,10 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { icon: 'account_circle', labelKey: 'nav.myProfile', to: '/profile' },
-  { icon: 'explore',        labelKey: 'nav.discover',  to: '/discovery' },
-  { icon: 'mail',           labelKey: 'nav.messages',  to: '/messages' },
-  { icon: 'insights',       labelKey: 'nav.analytics', to: '/analytics' },
-  { icon: 'settings',       labelKey: 'nav.settings',  to: '/settings' },
+  { icon: 'explore', labelKey: 'nav.discover', to: '/discovery' },
+  { icon: 'mail', labelKey: 'nav.messages', to: '/messages' },
+  { icon: 'insights', labelKey: 'nav.analytics', to: '/analytics' },
+  { icon: 'settings', labelKey: 'nav.settings', to: '/settings' },
 ];
 
 export const TopAppBar: React.FC = () => {
@@ -65,9 +65,7 @@ export const TopAppBar: React.FC = () => {
 
   return (
     <>
-      <header
-        className="bg-white/70 backdrop-blur-xl flex justify-between items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-slate-200/60"
-      >
+      <header className="bg-white/70 backdrop-blur-xl flex justify-between items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-slate-200/60">
         <div className="flex items-center gap-8 w-full">
           {/* Mobile Menu Toggle */}
           {isAuthenticated && (
@@ -81,7 +79,10 @@ export const TopAppBar: React.FC = () => {
           )}
 
           {/* Logo */}
-          <div className="flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer" onClick={() => navigate('/')}>
+          <div
+            className="flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            onClick={() => navigate('/')}
+          >
             <Logo size="md" />
           </div>
 
@@ -105,8 +106,10 @@ export const TopAppBar: React.FC = () => {
                 {location.pathname === item.to && (
                   <span className="absolute bottom-0 left-0 w-full h-0.5 bg-slate-900 rounded-full" />
                 )}
-                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-slate-400 rounded-full transition-all duration-300 group-hover:w-full"
-                      style={{ zIndex: location.pathname === item.to ? -1 : 1 }} />
+                <span
+                  className="absolute bottom-0 left-0 w-0 h-0.5 bg-slate-400 rounded-full transition-all duration-300 group-hover:w-full"
+                  style={{ zIndex: location.pathname === item.to ? -1 : 1 }}
+                />
               </Link>
             ))}
           </nav>
@@ -114,7 +117,9 @@ export const TopAppBar: React.FC = () => {
           {/* Auth Actions */}
           <div className="flex items-center gap-4 ml-auto">
             <button className="hidden sm:flex text-slate-400 hover:text-slate-600 transition-colors relative group">
-              <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>notifications</span>
+              <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
+                notifications
+              </span>
               <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 border-2 border-white rounded-full"></span>
             </button>
 
@@ -153,7 +158,10 @@ export const TopAppBar: React.FC = () => {
                       {displayName}
                     </span>
                   </span>
-                  <span className="material-symbols-outlined text-slate-400" style={{ fontSize: '18px' }}>
+                  <span
+                    className="material-symbols-outlined text-slate-400"
+                    style={{ fontSize: '18px' }}
+                  >
                     {isMenuOpen ? 'expand_less' : 'expand_more'}
                   </span>
                 </button>
@@ -173,7 +181,11 @@ export const TopAppBar: React.FC = () => {
                       onClick={handleLogout}
                       isLoading={logoutMutation.isPending}
                       loadingText={t('nav.loggingOut')}
-                      icon={<span className="material-symbols-outlined" style={{ fontSize: '18px' }}>logout</span>}
+                      icon={
+                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                          logout
+                        </span>
+                      }
                       className="w-full gap-3 px-4 py-3 text-left text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors bg-white border-none"
                     >
                       {t('nav.logout')}
@@ -207,7 +219,9 @@ export const TopAppBar: React.FC = () => {
                   className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                   aria-label="Close menu"
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+                    close
+                  </span>
                 </button>
               </div>
 
@@ -237,7 +251,10 @@ export const TopAppBar: React.FC = () => {
                           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <span className="material-symbols-outlined mr-3 text-current" style={{ fontSize: '22px' }}>
+                      <span
+                        className="material-symbols-outlined mr-3 text-current"
+                        style={{ fontSize: '22px' }}
+                      >
                         {item.icon}
                       </span>
                       <span className="text-sm">{t(item.labelKey)}</span>
@@ -253,13 +270,15 @@ export const TopAppBar: React.FC = () => {
                     setIsMobileNavOpen(false);
                   }}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>share</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                    share
+                  </span>
                   {t('nav.sharePortfolio')}
                 </button>
               </div>
             </aside>
           </div>,
-          document.body
+          document.body,
         )}
 
       <style>{`

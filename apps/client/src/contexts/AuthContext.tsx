@@ -1,10 +1,4 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   useAuthSession,
   getStoredAuthSession,
@@ -44,9 +38,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { session, setSession, clearSession } = useAuthSession();
   const [isLoading, setIsLoading] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
@@ -63,8 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingAccessToken(accessToken);
       try {
         const meRes = await authAPI.getMe();
-        const latestToken =
-          getStoredAuthSession()?.accessToken ?? accessToken;
+        const latestToken = getStoredAuthSession()?.accessToken ?? accessToken;
         if (meRes?.user) {
           setSession({ accessToken: latestToken, user: meRes.user });
           setNeedsOnboarding(meRes.needsOnboarding ?? false);
@@ -109,8 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             if (cancelled || shouldKeepSession(tokenAtStart)) {
               return;
             }
-            const status =
-              err instanceof ApiError ? err.response?.status : undefined;
+            const status = err instanceof ApiError ? err.response?.status : undefined;
             if (status === 409) {
               return;
             }
@@ -133,8 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (cancelled || shouldKeepSession(tokenAtStart)) {
             return;
           }
-          const status =
-            err instanceof ApiError ? err.response?.status : undefined;
+          const status = err instanceof ApiError ? err.response?.status : undefined;
           if (status === 409) {
             return;
           }

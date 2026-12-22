@@ -45,7 +45,9 @@ export class AuthService {
    * 6. Return success message only (no tokens, no user data)
    */
   async register(dto: RegisterDto): Promise<{ message: string }> {
-    this.logger.debug(`Register process initiated for email: ${dto.email}, username: ${dto.username}`);
+    this.logger.debug(
+      `Register process initiated for email: ${dto.email}, username: ${dto.username}`,
+    );
 
     // 1. Check uniqueness
     await this.userService.assertUnique(dto.email, dto.username);
@@ -116,7 +118,9 @@ export class AuthService {
         displayName: user.username,
       });
       const createdProfile = await manager.save(profile);
-      this.logger.debug(`Profile created successfully in transaction`, { profileId: createdProfile.id });
+      this.logger.debug(`Profile created successfully in transaction`, {
+        profileId: createdProfile.id,
+      });
     });
 
     this.logger.debug(`Email verification transaction completed successfully for: ${dto.email}`);
@@ -263,7 +267,9 @@ export class AuthService {
     } catch (e) {
       // Silently handle invalid tokens during logout
       // The user is logging out regardless — don't error
-      this.logger.debug('Logout called with invalid/expired refresh token or error occurred: ' + (e as any).message);
+      this.logger.debug(
+        'Logout called with invalid/expired refresh token or error occurred: ' + (e as any).message,
+      );
     }
 
     return { message: 'Logged out successfully' };

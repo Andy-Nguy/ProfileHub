@@ -25,7 +25,9 @@ export class UpsertProfileDto {
   @IsUrl()
   coverUrl?: string;
 
-  @ApiPropertyOptional({ example: 'Software engineer passionate about building high-performance web applications.' })
+  @ApiPropertyOptional({
+    example: 'Software engineer passionate about building high-performance web applications.',
+  })
   @IsOptional()
   @IsString()
   bio?: string;
@@ -47,4 +49,3 @@ export class UpsertProfileDto {
   @IsEnum(VisibilityTypeEnum)
   visibility?: VisibilityTypeEnum;
 }
-

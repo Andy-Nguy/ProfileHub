@@ -10,4 +10,3 @@ export class SearchEducationDto {
   @Transform(({ value }) => value?.trim())
   q: string;
 }
-

@@ -33,9 +33,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           }`}
         />
       </div>
-      {label && (
-        <span className="ml-3 font-label-lg text-label-lg font-medium">{label}</span>
-      )}
+      {label && <span className="ml-3 font-label-lg text-label-lg font-medium">{label}</span>}
     </label>
   );
 };

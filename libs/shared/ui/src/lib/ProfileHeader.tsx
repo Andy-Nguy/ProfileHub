@@ -50,11 +50,11 @@ function getGradient(name: string) {
 
 // Map platform names to Material Symbols icons + colors
 const SOCIAL_CONFIG: Record<string, { icon: string; label: string; color: string }> = {
-  github:   { icon: 'code',        label: 'GitHub',   color: '#24292e' },
-  linkedin: { icon: 'work',        label: 'LinkedIn', color: '#0a66c2' },
-  twitter:  { icon: 'chat',        label: 'Twitter',  color: '#1d9bf0' },
+  github: { icon: 'code', label: 'GitHub', color: '#24292e' },
+  linkedin: { icon: 'work', label: 'LinkedIn', color: '#0a66c2' },
+  twitter: { icon: 'chat', label: 'Twitter', color: '#1d9bf0' },
   dribbble: { icon: 'sports_basketball', label: 'Dribbble', color: '#ea4c89' },
-  personal: { icon: 'language',    label: 'Website',  color: '#6366f1' },
+  personal: { icon: 'language', label: 'Website', color: '#6366f1' },
 };
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
@@ -173,7 +173,10 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 style={{ background: 'rgba(0,0,0,0.42)' }}
               >
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="material-symbols-outlined text-white" style={{ fontSize: '24px' }}>
+                  <span
+                    className="material-symbols-outlined text-white"
+                    style={{ fontSize: '24px' }}
+                  >
                     photo_camera
                   </span>
                   <span className="text-white text-[10px] font-medium tracking-wide">EDIT</span>
@@ -187,7 +190,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 className="absolute bottom-0 right-0 w-6 h-6 rounded-full border-2 border-white flex items-center justify-center shadow-md z-10"
                 style={{ background: `linear-gradient(135deg, ${gradFrom}, ${gradTo})` }}
               >
-                <span className="material-symbols-outlined text-white" style={{ fontSize: '12px' }}>edit</span>
+                <span className="material-symbols-outlined text-white" style={{ fontSize: '12px' }}>
+                  edit
+                </span>
               </div>
             )}
           </div>
@@ -199,14 +204,18 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 id="profile-connect-btn"
                 className="flex items-center gap-2 bg-primary text-on-primary text-sm font-semibold py-2 px-5 rounded-full hover:opacity-90 transition-all shadow-sm"
               >
-                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>person_add</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                  person_add
+                </span>
                 Connect
               </button>
               <button
                 id="profile-message-btn"
                 className="flex items-center gap-2 border border-outline-variant text-on-surface text-sm font-semibold py-2 px-5 rounded-full hover:bg-surface-container-low transition-colors"
               >
-                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>mail</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                  mail
+                </span>
                 Message
               </button>
             </div>
@@ -216,7 +225,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         {/* Name + Handle + Headline */}
         <div className="space-y-1.5">
           <div className="flex items-baseline gap-2 flex-wrap">
-            <h1 className="text-xl md:text-2xl font-bold text-on-surface leading-tight">{displayName}</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-on-surface leading-tight">
+              {displayName}
+            </h1>
             {username && (
               <span className="text-sm text-on-surface-variant/70 font-medium">@{username}</span>
             )}
@@ -230,19 +241,25 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
             {location && (
               <span className="flex items-center gap-1 text-xs text-on-surface-variant/70">
-                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>location_on</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                  location_on
+                </span>
                 {location}
               </span>
             )}
             {industry && (
               <span className="flex items-center gap-1 text-xs text-on-surface-variant/70">
-                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>business</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                  business
+                </span>
                 {industry}
               </span>
             )}
             {connectionCount !== undefined && connectionCount > 0 && (
               <span className="flex items-center gap-1 text-xs font-semibold text-primary">
-                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>group</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                  group
+                </span>
                 {connectionCount}+ connections
               </span>
             )}
@@ -266,7 +283,10 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                     title={config.label}
                     className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-outline-variant text-xs font-medium text-on-surface-variant hover:border-primary hover:text-primary transition-all group"
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '14px', color: config.color }}>
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: '14px', color: config.color }}
+                    >
                       {config.icon}
                     </span>
                     <span className="group-hover:underline">{config.label}</span>

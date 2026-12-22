@@ -9,7 +9,6 @@ if (isCompiled) {
     baseUrl: distRoot,
     paths: {
       '@profilehub/types': ['libs/shared/types/types'],
-      '@profilehub/data-access': ['libs/shared/data-access/src/index'],
       '@profilehub/ui': ['libs/shared/ui/src/index'],
     },
   });
@@ -44,9 +43,7 @@ async function bootstrap() {
   app.use(cookieParser());
 
   // ── CORS ────────────────────────────────────────────────────────────
-  const allowedOrigins = process.env.CORS_ORIGINS?.split(',') ?? [
-    'http://localhost:5173',
-  ];
+  const allowedOrigins = process.env.CORS_ORIGINS?.split(',') ?? ['http://localhost:5173'];
   app.enableCors({
     origin: allowedOrigins,
     credentials: true, // Required for cookies to be sent cross-origin
@@ -56,9 +53,9 @@ async function bootstrap() {
   // Automatically validates and transforms incoming DTOs
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true,       // Strip unknown properties
+      whitelist: true, // Strip unknown properties
       forbidNonWhitelisted: true, // Reject requests with unknown properties
-      transform: true,       // Auto-transform payloads to DTO instances
+      transform: true, // Auto-transform payloads to DTO instances
     }),
   );
 

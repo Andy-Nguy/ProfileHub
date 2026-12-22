@@ -29,18 +29,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@profilehub/data-access': path.resolve(
-        __dirname,
-        '../../libs/shared/data-access/src/index.ts',
-      ),
-      '@profilehub/types': path.resolve(
-        __dirname,
-        '../../libs/shared/types/types.ts',
-      ),
-      '@profilehub/ui': path.resolve(
-        __dirname,
-        '../../libs/shared/ui/src/index.ts',
-      ),
+      '@profilehub/types': path.resolve(__dirname, '../../libs/shared/types/types.ts'),
+      '@profilehub/ui': path.resolve(__dirname, '../../libs/shared/ui/src/index.ts'),
     },
   },
 });

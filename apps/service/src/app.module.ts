@@ -33,10 +33,12 @@ import { RolesGuard } from './modules/auth/guards/roles.guard';
     // ── Rate Limiting ───────────────────────────────────────────────
     // Global rate limit: 100 requests per 60 seconds per IP
     // Individual routes can override this with @Throttle()
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
 
     // ── Database ────────────────────────────────────────────────────
     TypeOrmModule.forRootAsync({
