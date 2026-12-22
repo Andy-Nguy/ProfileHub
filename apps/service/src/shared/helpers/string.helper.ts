@@ -16,6 +16,14 @@ export function snakeToCamel(str: string): string {
   return str.replace(/(_\w)/g, (match) => match[1].toUpperCase());
 }
 
+/**
+ * Escape SQL LIKE/ILIKE wildcard characters (\, %, _).
+ * Use together with `ESCAPE '\\'` in the query.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 // Aliases as requested
 export const CamelToSnake = camelToSnake;
 export const SnakeToCamel = snakeToCamel;

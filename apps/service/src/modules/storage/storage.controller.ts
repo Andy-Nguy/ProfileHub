@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Controller,
   HttpCode,
   HttpStatus,
@@ -21,6 +20,8 @@ import {
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
 import { UploadAvatarResponseDto } from './dto/upload-avatar-response.dto';
+import { UploadInstitutionLogoQueryDto } from './dto/upload-institution-logo-query.dto';
+import { UploadInstitutionLogoResponseDto } from './dto/upload-institution-logo-response.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Storage')
@@ -112,12 +113,7 @@ export class StorageController {
   @ApiResponse({
     status: 200,
     description: 'Logo uploaded successfully. Returns the public URL.',
-    schema: {
-      type: 'object',
-      properties: {
-        institutionLogoUrl: { type: 'string' },
-      },
-    },
+    type: UploadInstitutionLogoResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -125,14 +121,11 @@ export class StorageController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized – valid JWT required.' })
   async uploadInstitutionLogo(
-    @Query('institutionName') institutionName: string,
+    @Query() query: UploadInstitutionLogoQueryDto,
     @UploadedFile() file: Express.Multer.File,
-  ): Promise<{ institutionLogoUrl: string }> {
-    if (!institutionName?.trim()) {
-      throw new BadRequestException('institutionName query param is required.');
-    }
+  ): Promise<UploadInstitutionLogoResponseDto> {
     const institutionLogoUrl = await this.storageService.uploadInstitutionLogo(
-      institutionName.trim(),
+      query.institutionName,
       file,
     );
     return { institutionLogoUrl };

@@ -37,7 +37,7 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "jest --config apps/service/jest.config.js --passWithNoTests"
+        "command": "jest --config apps/service/jest.config.js"
       }
     }
   }
