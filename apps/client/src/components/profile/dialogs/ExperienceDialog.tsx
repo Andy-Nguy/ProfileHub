@@ -69,6 +69,9 @@ export const ExperienceDialog: React.FC<Props> = ({ isOpen, onClose, experienceI
               }
             : null,
         );
+        setIsCreatingNewCompany(false);
+        setNewCompanyDomain('');
+        setNewCompanyLogo(null);
       } else {
         setFormData({
           title: '', company: '', companyId: null, location: '', employmentType: EmploymentType.FULL_TIME,

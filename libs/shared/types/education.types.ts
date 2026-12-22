@@ -13,3 +13,16 @@ export interface IEducation {
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+
+export interface CreateEducationDto {
+  institution: string;
+  degree: string;
+  fieldOfStudy: string;
+  startDate: string | Date;
+  endDate?: string | Date | null;
+  isCurrent?: boolean;
+  institutionLogoUrl?: string | null;
+  description?: string | null;
+}
+
+export type UpdateEducationDto = Partial<CreateEducationDto>;

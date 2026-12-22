@@ -9,7 +9,6 @@ if (isCompiled) {
     baseUrl: distRoot,
     paths: {
       '@profilehub/types': ['libs/shared/types/types'],
-      '@profilehub/data-access': ['libs/shared/data-access/src/index'],
       '@profilehub/ui': ['libs/shared/ui/src/index'],
     },
   });

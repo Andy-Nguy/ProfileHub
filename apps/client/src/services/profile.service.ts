@@ -5,8 +5,6 @@ import {
   CreateSocialLinkDto,
   UpdateProfileDto,
   UpdateOnboardingDto,
-} from '@profilehub/data-access';
-import {
   SuccessResponse,
   ProfileResponse,
   DiscoveryFeedResponse,

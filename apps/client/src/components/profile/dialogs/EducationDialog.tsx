@@ -62,6 +62,8 @@ export const EducationDialog: React.FC<Props> = ({ isOpen, onClose, educationId,
               }
             : null,
         );
+        setIsCreatingNew(false);
+        setNewInstitutionLogo(null);
       } else {
         setFormData({
           institution: '', degree: '', fieldOfStudy: '',

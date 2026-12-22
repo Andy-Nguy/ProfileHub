@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BaseDialog } from './BaseDialog';
 import { FloatingField, FloatingTextarea } from '../../shared/FloatingField';
@@ -23,6 +23,17 @@ export const BasicInfoDialog: React.FC<Props> = ({ isOpen, onClose, profile, onS
     bio: profile?.bio || '',
   });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFormData({
+        displayName: profile?.displayName || '',
+        headline: profile?.headline || '',
+        location: profile?.location || '',
+        bio: profile?.bio || '',
+      });
+    }
+  }, [isOpen, profile]);
 
   const handleSave = async () => {
     setLoading(true);

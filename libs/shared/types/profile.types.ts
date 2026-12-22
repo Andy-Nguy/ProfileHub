@@ -73,3 +73,17 @@ export interface UploadAvatarResponse {
 export interface SuccessResponse {
   success: boolean;
 }
+
+export interface CreateProfileDto {
+  displayName: string;
+  headline?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
+  location?: string | null;
+  industry?: string | null;
+  visibility?: VisibilityTypeEnum;
+}
+
+export type UpdateProfileDto = Partial<CreateProfileDto>;
+export type UpdateOnboardingDto = UpdateProfileDto;

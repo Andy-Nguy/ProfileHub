@@ -25,10 +25,17 @@ export const SkillsDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucc
   const [activeFilter, setActiveFilter] = useState<SkillCategory | 'all'>('all');
 
   useEffect(() => {
-    if (isOpen && profile?.skills) {
-      setSkills(profile.skills);
+    if (isOpen) {
+      setSkills(profile?.skills || []);
     }
   }, [isOpen, profile]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setInputValue('');
+      setActiveFilter('all');
+    }
+  }, [isOpen]);
 
   const addSkill = async () => {
     const trimmed = inputValue.trim();

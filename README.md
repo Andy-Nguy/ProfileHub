@@ -67,8 +67,7 @@ profilehub/
 ├── libs/
 │   └── shared/
 │       ├── types/               # Shared TypeScript interfaces & enums (@profilehub/types)
-│       ├── ui/                  # Reusable UI primitives (@profilehub/ui)
-│       └── data-access/         # Shared data utilities (@profilehub/data-access)
+│       └── ui/                  # Reusable UI primitives (@profilehub/ui)
 ├── docs/
 │   └── refactors/               # Engineering refactor history & decision logs
 ├── database/

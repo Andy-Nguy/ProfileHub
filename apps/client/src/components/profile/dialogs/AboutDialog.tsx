@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BaseDialog } from './BaseDialog';
 import { FloatingTextarea } from '../../shared/FloatingField';
@@ -18,6 +18,12 @@ export const AboutDialog: React.FC<Props> = ({ isOpen, onClose, profile, onSucce
   const { t } = useTranslation(['profile', 'common']);
   const [bio, setBio] = useState(profile?.bio || '');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setBio(profile?.bio || '');
+    }
+  }, [isOpen, profile]);
 
   const handleSave = async () => {
     setLoading(true);

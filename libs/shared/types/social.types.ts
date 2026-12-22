@@ -14,3 +14,10 @@ export interface ISocialLink {
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+
+export interface CreateSocialLinkDto {
+  platform: SocialPlatform;
+  url: string;
+}
+
+export type UpdateSocialLinkDto = Partial<CreateSocialLinkDto>;
