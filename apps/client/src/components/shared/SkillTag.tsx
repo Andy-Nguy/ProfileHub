@@ -17,6 +17,11 @@ export const SKILL_CATEGORY_CONFIG: Record<
     labelKey: 'skills.categories.tools',
     icon: 'build',
   },
+  [SkillCategory.METHODOLOGY]: {
+    label: 'Methodologies',
+    labelKey: 'skills.categories.methodology',
+    icon: 'account_tree',
+  },
   [SkillCategory.DOMAIN]: {
     label: 'Domain Knowledge',
     labelKey: 'skills.categories.domain',

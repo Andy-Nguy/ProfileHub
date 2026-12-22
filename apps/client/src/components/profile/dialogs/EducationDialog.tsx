@@ -115,8 +115,9 @@ export const EducationDialog: React.FC<Props> = ({
         ...formData,
         institution: formData.institution.trim(),
         institutionLogoUrl,
-        startDate: new Date(formData.startDate),
-        endDate: !formData.isCurrent && formData.endDate ? new Date(formData.endDate) : null,
+        startDate: new Date(formData.startDate).toISOString(),
+        endDate:
+          !formData.isCurrent && formData.endDate ? new Date(formData.endDate).toISOString() : null,
       };
 
       if (educationId) {

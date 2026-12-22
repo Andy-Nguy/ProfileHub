@@ -12,22 +12,13 @@ interface SkillsSectionProps {
 const CATEGORY_ORDER: SkillCategory[] = [
   SkillCategory.TECHNICAL,
   SkillCategory.TOOL,
+  SkillCategory.METHODOLOGY,
   SkillCategory.DOMAIN,
   SkillCategory.CERTIFICATION,
   SkillCategory.LANGUAGE,
   SkillCategory.SOFT_SKILL,
   SkillCategory.OTHER,
 ];
-
-const CATEGORY_TRANSLATION_KEY: Record<SkillCategory, string> = {
-  [SkillCategory.TECHNICAL]: 'skills.categories.technical',
-  [SkillCategory.TOOL]: 'skills.categories.tools',
-  [SkillCategory.DOMAIN]: 'skills.categories.domain',
-  [SkillCategory.CERTIFICATION]: 'skills.categories.certification',
-  [SkillCategory.LANGUAGE]: 'skills.categories.language',
-  [SkillCategory.SOFT_SKILL]: 'skills.categories.softSkill',
-  [SkillCategory.OTHER]: 'skills.categories.other',
-};
 
 export const SkillsSection: React.FC<SkillsSectionProps> = ({ skills, isOwner, onEdit }) => {
   const { t } = useTranslation('profile');
@@ -113,7 +104,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ skills, isOwner, o
                   {cfg.icon}
                 </span>
                 <span className="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                  {t(CATEGORY_TRANSLATION_KEY[cat])}
+                  {t(cfg.labelKey)}
                 </span>
                 <div className="flex-1 h-px bg-outline-variant/30 ml-1" />
               </div>
