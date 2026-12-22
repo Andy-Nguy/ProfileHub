@@ -3,18 +3,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { getErrorMessage } from '../services/api.service';
-import { profileAPI } from '../services/profile.service';
+import { AppRoutes } from '../consts/routes';
+import { useOnboarding } from '../hooks/useOnboarding';
+import { extractErrorMessage } from '../services/api.service';
 import { FloatingField } from '../components/shared/FloatingField';
 import { Button } from '../components/shared/Button';
 import { Logo } from '../components/shared/Logo';
 import { VisibilityTypeEnum } from '@profilehub/types';
 
 export const OnboardingPage: React.FC = () => {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const onboarding = useOnboarding();
   const [showOptional, setShowOptional] = useState(false);
   const { t } = useTranslation(['profile', 'common']);
 
@@ -28,20 +28,17 @@ export const OnboardingPage: React.FC = () => {
     visibility: VisibilityTypeEnum.PUBLIC,
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
+  const errorMessage = onboarding.error
+    ? extractErrorMessage(onboarding.error, t('common:errorGeneric'))
+    : '';
 
-    try {
-      await profileAPI.updateOnboarding(formData);
-      await refreshUser();
-      navigate('/discovery');
-    } catch (err: unknown) {
-      setError(getErrorMessage(err) || t('common:errorGeneric'));
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onboarding.mutate(formData, {
+      onSuccess: () => {
+        navigate(AppRoutes.DISCOVERY);
+      },
+    });
   };
 
   return (
@@ -64,9 +61,9 @@ export const OnboardingPage: React.FC = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
-          {error && (
+          {errorMessage && (
             <div className="bg-error-container text-on-error-container p-4 rounded-xl text-sm">
-              {error}
+              {errorMessage}
             </div>
           )}
 
@@ -218,7 +215,7 @@ export const OnboardingPage: React.FC = () => {
           <Button
             type="submit"
             className="w-full justify-center bg-primary text-on-primary py-5 rounded-2xl text-lg font-bold shadow-xl hover:shadow-primary/30 hover:-translate-y-1 transition-all duration-300 gap-3 mt-8"
-            isLoading={isLoading}
+            isLoading={onboarding.isPending}
             loadingText={t('profile:onboarding.submittingButton')}
           >
             {t('profile:onboarding.submitButton')}

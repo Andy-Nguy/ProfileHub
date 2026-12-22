@@ -70,11 +70,13 @@
     "loading": "Loading profiles...",
     "errorLoading": "Error loading profiles",
     "endorsements": "endorsements",
-    "noResults": "No professionals found matching your search."
+    "noResults": "No professionals found matching your search.",
+    "pageOf": "Page {{page}} of {{total}}"
   },
   "dialogs": {
     "organization": {
       "searching": "Searching...",
+      "searchError": "Could not search {{entity}}. Please try again.",
       "createItem": "+ Create \"{{name}}\"",
       "noResults": "No existing {{entity}} found.",
       "createNewTitle": "Create New {{entity}}",

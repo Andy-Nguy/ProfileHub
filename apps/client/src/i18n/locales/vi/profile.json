@@ -70,11 +70,13 @@
     "loading": "Đang tải hồ sơ...",
     "errorLoading": "Lỗi khi tải hồ sơ",
     "endorsements": "tín nhiệm",
-    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn."
+    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn.",
+    "pageOf": "Trang {{page}} / {{total}}"
   },
   "dialogs": {
     "organization": {
       "searching": "Đang tìm kiếm...",
+      "searchError": "Không thể tìm kiếm {{entity}}. Vui lòng thử lại.",
       "createItem": "+ Tạo mới \"{{name}}\"",
       "noResults": "Không tìm thấy {{entity}} nào có sẵn.",
       "createNewTitle": "Tạo mới {{entity}}",
