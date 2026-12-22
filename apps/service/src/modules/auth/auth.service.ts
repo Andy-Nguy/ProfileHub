@@ -1,9 +1,9 @@
 import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
+import { OtpPurposeEnum } from '@profilehub/types';
 import { User } from '../../entities/user.entity';
 import { ProfileEntity } from '../../entities/profile.entity';
-import { OtpPurpose } from '../../entities/otp-code.entity';
 import { UserService } from '../user/user.service';
 import { UsersRepository } from '../user/repositories/users.repository';
 import { OtpService } from '../otp/otp.service';
@@ -64,7 +64,7 @@ export class AuthService {
     this.logger.debug(`Inactive user created successfully`, { userId: user.id });
 
     // 4. Generate + save OTP
-    const rawOtp = await this.otpService.createOtp(dto.email, OtpPurpose.REGISTER);
+    const rawOtp = await this.otpService.createOtp(dto.email, OtpPurposeEnum.REGISTER);
     this.logger.debug(`OTP generated successfully for email: ${dto.email}`);
 
     // 5. Send OTP email
@@ -89,7 +89,7 @@ export class AuthService {
     this.logger.debug(`Verify email request initiated for: ${dto.email}`);
 
     // Verify OTP (handles expiry, attempts, brute-force protection)
-    await this.otpService.verifyAndConsumeOtp(dto.email, dto.code, OtpPurpose.REGISTER);
+    await this.otpService.verifyAndConsumeOtp(dto.email, dto.code, OtpPurposeEnum.REGISTER);
     this.logger.debug(`OTP successfully verified and consumed for: ${dto.email}`);
 
     // Use transaction for atomicity: activate user + create profile

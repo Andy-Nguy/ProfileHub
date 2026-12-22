@@ -1,7 +1,8 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { OtpCodeEntity, OtpPurpose } from '../../entities/otp-code.entity';
+import { OtpPurposeEnum } from '@profilehub/types';
+import { OtpCodeEntity } from '../../entities/otp-code.entity';
 import { generateOtp, hashOtp, verifyOtp } from '../../shared/helpers';
 
 export const OTP_EXPIRY_MINUTES = 5;
@@ -21,7 +22,7 @@ export class OtpService {
    * Invalidates (marks used) any previous active OTPs for the same email+purpose.
    * Returns the raw OTP (to be sent via email) — never stored raw.
    */
-  async createOtp(email: string, purpose: OtpPurpose): Promise<string> {
+  async createOtp(email: string, purpose: OtpPurposeEnum): Promise<string> {
     // Invalidate any previously active OTPs for this email+purpose
     await this.otpRepo.update({ email, purpose, isUsed: false }, { isUsed: true });
 
@@ -55,7 +56,7 @@ export class OtpService {
    * 5. Increment attempt_count on failure
    * 6. Mark as used on success
    */
-  async verifyAndConsumeOtp(email: string, code: string, purpose: OtpPurpose): Promise<void> {
+  async verifyAndConsumeOtp(email: string, code: string, purpose: OtpPurposeEnum): Promise<void> {
     const otpRecord = await this.otpRepo.findOne({
       where: { email, purpose, isUsed: false },
       order: { createdAt: 'DESC' },

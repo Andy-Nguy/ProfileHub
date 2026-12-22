@@ -1,14 +1,10 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+import { OtpPurposeEnum } from '@profilehub/types';
 
 /**
  * Maps to the `otp_codes` table.
  * OTPs are always stored as bcrypt hashes — never raw.
  */
-export enum OtpPurpose {
-  REGISTER = 'register',
-  RESET_PASSWORD = 'reset_password',
-}
-
 @Entity('otp_codes')
 export class OtpCodeEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -20,8 +16,8 @@ export class OtpCodeEntity {
   @Column({ name: 'code_hash', type: 'varchar', length: 255 })
   codeHash!: string;
 
-  @Column({ type: 'enum', enum: OtpPurpose })
-  purpose!: OtpPurpose;
+  @Column({ type: 'enum', enum: OtpPurposeEnum })
+  purpose!: OtpPurposeEnum;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;

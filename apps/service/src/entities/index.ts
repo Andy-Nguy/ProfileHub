@@ -1,7 +1,7 @@
 export { User } from './user.entity';
 export { ProfileEntity } from './profile.entity';
-export { VisibilityTypeEnum } from '@profilehub/types';
-export { OtpCodeEntity, OtpPurpose } from './otp-code.entity';
+export { VisibilityTypeEnum, OtpPurposeEnum } from '@profilehub/types';
+export { OtpCodeEntity } from './otp-code.entity';
 export { RefreshTokenEntity } from './refresh-token.entity';
 export { CompanyEntity } from './company.entity';
 export { SkillEntity } from './skill.entity';

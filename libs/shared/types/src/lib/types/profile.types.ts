@@ -1,16 +1,11 @@
+import { VisibilityTypeEnum } from '../enums/profile.enum';
+import { IBaseEntity, IPaginatedResponse } from './base.types';
 import { ISkill } from './skill.types';
 import { IExperience } from './experience.types';
 import { IEducation } from './education.types';
 import { ISocialLink } from './social.types';
 
-export enum VisibilityTypeEnum {
-  PUBLIC = 'public',
-  PRIVATE = 'private',
-  CONNECTIONS_ONLY = 'connections_only',
-}
-
-export interface IProfile {
-  id: string;
+export interface IProfile extends IBaseEntity {
   userId: string;
   displayName: string;
   headline: string | null;
@@ -20,8 +15,6 @@ export interface IProfile {
   location: string | null;
   industry: string | null;
   visibility: VisibilityTypeEnum;
-  createdAt: string | Date;
-  updatedAt: string | Date;
 
   // Relations (optional)
   skills?: ISkill[];
@@ -30,7 +23,7 @@ export interface IProfile {
   socialLinks?: ISocialLink[];
 }
 
-export interface ProfileResponse extends IProfile {
+export interface IProfileResponse extends IProfile {
   username?: string;
   completionPercent: number;
   needsOnboarding: boolean;
@@ -53,28 +46,19 @@ export interface IDiscoveryProfile {
   skills: { name: string }[];
 }
 
-export interface DiscoveryFeedResponse {
-  items: IDiscoveryProfile[];
-  total: number;
-  page: number;
-  limit: number;
+export interface IDiscoveryQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
 }
 
-export interface OnboardingStatusResponse {
+export interface IOnboardingStatusResponse {
   needsOnboarding: boolean;
   profileCompletion: number;
   profile: Pick<IProfile, 'id' | 'displayName' | 'headline' | 'avatarUrl' | 'visibility'> | null;
 }
 
-export interface UploadAvatarResponse {
-  avatarUrl: string;
-}
-
-export interface SuccessResponse {
-  success: boolean;
-}
-
-export interface CreateProfileDto {
+export interface ICreateProfileDto {
   displayName: string;
   headline?: string | null;
   bio?: string | null;
@@ -85,5 +69,13 @@ export interface CreateProfileDto {
   visibility?: VisibilityTypeEnum;
 }
 
-export type UpdateProfileDto = Partial<CreateProfileDto>;
-export type UpdateOnboardingDto = UpdateProfileDto;
+export type IUpdateProfileDto = Partial<ICreateProfileDto>;
+export type IUpdateOnboardingDto = IUpdateProfileDto;
+
+// Backwards-compatible aliases
+export type ProfileResponse = IProfileResponse;
+export type DiscoveryFeedResponse = IPaginatedResponse<IDiscoveryProfile>;
+export type OnboardingStatusResponse = IOnboardingStatusResponse;
+export type CreateProfileDto = ICreateProfileDto;
+export type UpdateProfileDto = IUpdateProfileDto;
+export type UpdateOnboardingDto = IUpdateOnboardingDto;
