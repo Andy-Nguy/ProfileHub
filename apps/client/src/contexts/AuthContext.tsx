@@ -1,216 +1,157 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  useAuthSession,
-  getStoredAuthSession,
-  isAccessTokenFresh,
-} from '../services/auth-session.service';
-import { authAPI } from '../services/auth-login.service';
-import { ApiError, setPendingAccessToken } from '../services/api.service';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AuthUser } from '@profilehub/types';
+import { authAPI } from '../services/auth-login.service';
+import { onUnauthorized, refreshAccessToken } from '../services/api.service';
+import { tokenStore } from '../lib/token-store';
 
 interface AuthContextValue {
+  user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  user: AuthUser | null;
   needsOnboarding: boolean;
   profileCompletion: number;
-  /**
-   * Call this after a successful login to hydrate the auth context
-   * without a full page reload. Accepts the accessToken + basic user
-   * returned from the login response, then fetches the full /auth/me
-   * data to ensure profile info is up to date.
-   */
-  authenticate: (accessToken: string, user: AuthUser) => Promise<void>;
-  /**
-   * Call this to clear the session (logout).
-   */
-  deauthenticate: () => void;
-  /**
-   * Re-fetches /auth/me and synchronizes session state, needsOnboarding,
-   * and profileCompletion in-place without page reload.
-   */
-  refreshUser: () => Promise<void>;
-  /**
-   * Directly updates onboarding status in state.
-   */
-  updateOnboardingStatus: (needsOnboarding: boolean) => void;
+  authenticate(accessToken: string): Promise<void>;
+  deauthenticate(): Promise<void>;
+  refreshUser(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { session, setSession, clearSession } = useAuthSession();
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [profileCompletion, setProfileCompletion] = useState(0);
+  // Monotonic counter prevents a stale in-flight boot/refresh response from
+  // overwriting a newer login or logout transition.
+  const authEpochRef = useRef(0);
 
-  // ── Helpers ──────────────────────────────────────────────────────────
+  const resetAuthState = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+    setNeedsOnboarding(false);
+    setProfileCompletion(0);
+  }, []);
 
-  /**
-   * Fetch /auth/me and update the context state.
-   * Requires a valid access token already in localStorage.
-   */
-  const fetchAndApplyProfile = useCallback(
-    async (accessToken: string) => {
-      setPendingAccessToken(accessToken);
-      try {
-        const meRes = await authAPI.getMe();
-        const latestToken = getStoredAuthSession()?.accessToken ?? accessToken;
-        if (meRes?.user) {
-          setSession({ accessToken: latestToken, user: meRes.user });
-          setNeedsOnboarding(meRes.needsOnboarding ?? false);
-          setProfileCompletion(meRes.profileCompletion ?? 0);
-        } else {
-          clearSession();
-          setNeedsOnboarding(false);
-          setProfileCompletion(0);
-        }
-      } finally {
-        setPendingAccessToken(null);
-      }
-    },
-    [setSession, clearSession],
-  );
+  const fetchAndApplyMe = useCallback(async () => {
+    const meRes = await authAPI.getMe();
+    if (!meRes?.user) {
+      resetAuthState();
+      return null;
+    }
+    setUser(meRes.user);
+    setNeedsOnboarding(meRes.needsOnboarding ?? false);
+    setProfileCompletion(meRes.profileCompletion ?? 0);
+    return meRes;
+  }, [resetAuthState]);
 
-  // ── Bootstrap on mount ───────────────────────────────────────────────
+  // ── Subscribe to mid-session refresh failures ────────────────────────
+  useEffect(() => {
+    return onUnauthorized(() => {
+      authEpochRef.current += 1;
+      resetAuthState();
+      setIsLoading(false);
+    });
+  }, [resetAuthState]);
 
+  // ── Silent RAM boot via HttpOnly refresh cookie ──────────────────────
   useEffect(() => {
     let cancelled = false;
-
-    const dropSession = () => {
-      clearSession();
-      setNeedsOnboarding(false);
-      setProfileCompletion(0);
-    };
-
-    const shouldKeepSession = (tokenAtStart: string | undefined) => {
-      const latest = getStoredAuthSession()?.accessToken;
-      return !!latest && latest !== tokenAtStart;
-    };
+    const epoch = authEpochRef.current;
 
     const init = async () => {
       setIsLoading(true);
-      const tokenAtStart = session?.accessToken;
-
       try {
-        if (tokenAtStart && isAccessTokenFresh(tokenAtStart)) {
-          try {
-            await fetchAndApplyProfile(tokenAtStart);
-          } catch (err) {
-            if (cancelled || shouldKeepSession(tokenAtStart)) {
-              return;
-            }
-            const status = err instanceof ApiError ? err.response?.status : undefined;
-            if (status === 409) {
-              return;
-            }
-            dropSession();
-          }
+        await refreshAccessToken();
+        if (cancelled || epoch !== authEpochRef.current) {
           return;
         }
-
-        try {
-          const refreshRes = await authAPI.refresh();
-          if (cancelled) {
-            return;
-          }
-          if (refreshRes?.accessToken) {
-            await fetchAndApplyProfile(refreshRes.accessToken);
-          } else if (!shouldKeepSession(tokenAtStart)) {
-            dropSession();
-          }
-        } catch (err) {
-          if (cancelled || shouldKeepSession(tokenAtStart)) {
-            return;
-          }
-          const status = err instanceof ApiError ? err.response?.status : undefined;
-          if (status === 409) {
-            return;
-          }
-          dropSession();
+        const meRes = await authAPI.getMe();
+        if (cancelled || epoch !== authEpochRef.current) {
+          return;
+        }
+        if (meRes?.user) {
+          setUser(meRes.user);
+          setNeedsOnboarding(meRes.needsOnboarding ?? false);
+          setProfileCompletion(meRes.profileCompletion ?? 0);
+        } else {
+          resetAuthState();
         }
       } catch {
-        if (!cancelled && !shouldKeepSession(tokenAtStart)) {
-          dropSession();
+        // Guests have no refresh cookie — fail silently with zero toast.
+        if (!cancelled && epoch === authEpochRef.current) {
+          resetAuthState();
         }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && epoch === authEpochRef.current) {
           setIsLoading(false);
         }
       }
     };
 
-    init();
+    void init();
     return () => {
       cancelled = true;
     };
-  }, []); // Intentionally runs once on mount only
+  }, [resetAuthState]);
 
   // ── Public methods ───────────────────────────────────────────────────
 
-  /**
-   * Called by LoginPage after a successful login response.
-   * Saves the access token + user immediately (optimistic update),
-   * then re-fetches /auth/me for the canonical profile data.
-   * No page reload required.
-   */
   const authenticate = useCallback(
-    async (accessToken: string, user: AuthUser) => {
-      // Optimistically set session so the UI can respond immediately
-      setSession({ accessToken, user });
+    async (accessToken: string): Promise<void> => {
+      authEpochRef.current += 1;
+      const epoch = authEpochRef.current;
+      tokenStore.set(accessToken);
       setIsLoading(true);
       try {
-        await fetchAndApplyProfile(accessToken);
+        const meRes = await authAPI.getMe();
+        if (epoch !== authEpochRef.current) {
+          return;
+        }
+        if (!meRes?.user) {
+          resetAuthState();
+          throw new Error('Failed to load authenticated user profile');
+        }
+        setUser(meRes.user);
+        setNeedsOnboarding(meRes.needsOnboarding ?? false);
+        setProfileCompletion(meRes.profileCompletion ?? 0);
+      } catch (err) {
+        if (epoch === authEpochRef.current) {
+          resetAuthState();
+        }
+        throw err;
       } finally {
-        setIsLoading(false);
+        if (epoch === authEpochRef.current) {
+          setIsLoading(false);
+        }
       }
     },
-    [setSession, fetchAndApplyProfile],
+    [resetAuthState],
   );
 
-  /**
-   * Clears the local session state. The caller is responsible for
-   * also calling POST /auth/logout to revoke the refresh token cookie.
-   */
-  const deauthenticate = useCallback(() => {
-    clearSession();
-    setNeedsOnboarding(false);
-    setProfileCompletion(0);
-  }, [clearSession]);
+  const deauthenticate = useCallback(async (): Promise<void> => {
+    authEpochRef.current += 1;
+    resetAuthState();
+    queryClient.clear();
+  }, [queryClient, resetAuthState]);
 
-  /**
-   * Re-fetches the current user profile from /auth/me and updates state.
-   * Uses stored access token in authSession without needing full page reload.
-   */
-  const refreshUser = useCallback(async () => {
-    const currentSession = getStoredAuthSession();
-    if (!currentSession?.accessToken) {
-      return;
-    }
-    await fetchAndApplyProfile(currentSession.accessToken);
-  }, [fetchAndApplyProfile]);
-
-  /**
-   * Directly updates onboarding status in state.
-   */
-  const updateOnboardingStatus = useCallback((status: boolean) => {
-    setNeedsOnboarding(status);
-  }, []);
-
-  // ── Render ───────────────────────────────────────────────────────────
+  const refreshUser = useCallback(async (): Promise<void> => {
+    await fetchAndApplyMe();
+  }, [fetchAndApplyMe]);
 
   return (
     <AuthContext.Provider
       value={{
-        isAuthenticated: !!session?.user,
+        user,
+        isAuthenticated: user !== null,
         isLoading,
-        user: session?.user ?? null,
         needsOnboarding,
         profileCompletion,
         authenticate,
         deauthenticate,
         refreshUser,
-        updateOnboardingStatus,
       }}
     >
       {children}
@@ -218,7 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-export const useAuth = () => {
+export const useAuth = (): AuthContextValue => {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');

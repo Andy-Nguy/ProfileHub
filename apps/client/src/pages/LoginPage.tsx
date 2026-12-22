@@ -1,12 +1,35 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLogin } from '../hooks/useApi';
 import { useAuth } from '../contexts/AuthContext';
+import { extractErrorMessage } from '../services/api.service';
+import { AppRoutes } from '../consts/routes';
 import { Button } from '../components/shared/Button';
 import { LanguageSwitcher } from '../components/shared/LanguageSwitcher';
 import { Logo, LogoIcon } from '../components/shared/Logo';
+
+function getSafeRedirectPath(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null || !('from' in state)) {
+    return undefined;
+  }
+  const { from } = state as { from?: unknown };
+  if (typeof from !== 'object' || from === null || !('pathname' in from)) {
+    return undefined;
+  }
+  const { pathname } = from as { pathname?: unknown };
+  if (
+    typeof pathname !== 'string' ||
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname === AppRoutes.LOGIN ||
+    pathname === AppRoutes.REGISTER
+  ) {
+    return undefined;
+  }
+  return pathname;
+}
 
 export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,6 +38,7 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
 
   const navigate = useNavigate();
+  const location = useLocation();
   const loginMutation = useLogin();
   const { authenticate } = useAuth();
   const { t } = useTranslation(['auth', 'common']);
@@ -26,21 +50,20 @@ export const LoginPage: React.FC = () => {
       { email, password },
       {
         onSuccess: async (data) => {
-          // authenticate() saves the token, fetches /auth/me, and updates
-          // context state reactively — no page reload needed.
-          await authenticate(data.accessToken, {
-            ...data.user,
-            displayName: data.user?.displayName ?? data.user?.username,
-          });
-
-          if (data.needsOnboarding) {
-            navigate('/onboarding');
-          } else {
-            navigate('/');
+          try {
+            await authenticate(data.accessToken);
+            if (data.needsOnboarding) {
+              navigate(AppRoutes.ONBOARDING, { replace: true });
+            } else {
+              const target = getSafeRedirectPath(location.state) ?? AppRoutes.DISCOVERY;
+              navigate(target, { replace: true });
+            }
+          } catch (err: unknown) {
+            setError(extractErrorMessage(err, t('common:errorGeneric')));
           }
         },
-        onError: (err: any) => {
-          setError(err.message || t('common:errorGeneric'));
+        onError: (err: unknown) => {
+          setError(extractErrorMessage(err, t('common:errorGeneric')));
         },
       },
     );
@@ -221,7 +244,7 @@ export const LoginPage: React.FC = () => {
             {/* Registration Link */}
             <p className="text-center font-body-lg text-body-lg text-on-surface-variant mt-8">
               {t('auth:login.noAccount')}{' '}
-              <Link className="text-primary hover:underline font-bold" to="/register">
+              <Link className="text-primary hover:underline font-bold" to={AppRoutes.REGISTER}>
                 {t('auth:login.createAccount')}
               </Link>
             </p>

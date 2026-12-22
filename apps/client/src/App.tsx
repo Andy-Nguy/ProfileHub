@@ -3,8 +3,10 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { TopAppBar } from './components/layout/TopAppBar';
 import { DashboardLayout } from './components/layout/DashboardLayout';
-import { ProtectedRoute } from './components/shared/ProtectedRoute';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { GuestRoute } from './components/auth/GuestRoute';
 import { DashboardLoader } from './components/shared/LottieLoader';
+import { AppRoutes } from './consts/routes';
 
 const LandingPage = React.lazy(() =>
   import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
@@ -33,8 +35,9 @@ const OnboardingPage = React.lazy(() =>
  */
 const App: React.FC = () => {
   const location = useLocation();
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
-  const isOnboardingPage = location.pathname === '/onboarding';
+  const isAuthPage =
+    location.pathname === AppRoutes.LOGIN || location.pathname === AppRoutes.REGISTER;
+  const isOnboardingPage = location.pathname === AppRoutes.ONBOARDING;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -43,12 +46,26 @@ const App: React.FC = () => {
       <div className="flex-1 flex flex-col">
         <Suspense fallback={<DashboardLoader />}>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route path={AppRoutes.HOME} element={<LandingPage />} />
+            <Route
+              path={AppRoutes.LOGIN}
+              element={
+                <GuestRoute>
+                  <LoginPage />
+                </GuestRoute>
+              }
+            />
+            <Route
+              path={AppRoutes.REGISTER}
+              element={
+                <GuestRoute>
+                  <RegisterPage />
+                </GuestRoute>
+              }
+            />
 
             <Route
-              path="/onboarding"
+              path={AppRoutes.ONBOARDING}
               element={
                 <ProtectedRoute requireOnboarding={false}>
                   <OnboardingPage />
@@ -58,11 +75,11 @@ const App: React.FC = () => {
 
             {/* ── Dashboard Layout Routes ───────────────────────────── */}
             <Route element={<DashboardLayout />}>
-              <Route path="/discovery" element={<DiscoveryPage />} />
+              <Route path={AppRoutes.DISCOVERY} element={<DiscoveryPage />} />
 
               {/* Own profile shortcut */}
               <Route
-                path="/profile"
+                path={AppRoutes.PROFILE}
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
@@ -71,11 +88,11 @@ const App: React.FC = () => {
               />
 
               {/* Any user's public portfolio */}
-              <Route path="/u/:username" element={<ProfilePage />} />
+              <Route path={AppRoutes.PUBLIC_PROFILE} element={<ProfilePage />} />
 
               {/* Coming Soon Pages */}
               <Route
-                path="/messages"
+                path={AppRoutes.MESSAGES}
                 element={
                   <ProtectedRoute>
                     <ComingSoonPage title="Messages" icon="mail" />
@@ -83,7 +100,7 @@ const App: React.FC = () => {
                 }
               />
               <Route
-                path="/network"
+                path={AppRoutes.NETWORK}
                 element={
                   <ProtectedRoute>
                     <ComingSoonPage title="Network" icon="group" />
@@ -91,11 +108,11 @@ const App: React.FC = () => {
                 }
               />
               <Route
-                path="/resources"
+                path={AppRoutes.RESOURCES}
                 element={<ComingSoonPage title="Resources" icon="folder" />}
               />
               <Route
-                path="/analytics"
+                path={AppRoutes.ANALYTICS}
                 element={
                   <ProtectedRoute>
                     <ComingSoonPage title="Analytics" icon="insights" />
@@ -103,7 +120,7 @@ const App: React.FC = () => {
                 }
               />
               <Route
-                path="/settings"
+                path={AppRoutes.SETTINGS}
                 element={
                   <ProtectedRoute>
                     <ComingSoonPage title="Settings" icon="settings" />
