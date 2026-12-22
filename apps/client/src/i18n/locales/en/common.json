@@ -48,5 +48,28 @@
     "label": "Language",
     "en": "EN",
     "vi": "VI"
+  },
+  "landing": {
+    "heroTitleStart": "Showcase Your",
+    "heroTitleHighlight": "Professional Journey",
+    "heroSubtitle": "Join a community of experts. Build a dynamic portfolio, connect with peers, and accelerate your career growth.",
+    "ctaPrimary": "Create Your Profile",
+    "ctaSecondary": "Explore Community",
+    "heroImageAlt": "Professionals collaborating in a modern office",
+    "featuresTitle": "Designed for Professionals",
+    "featuresSubtitle": "Tools built to highlight your expertise and foster connections.",
+    "features": {
+      "profilesTitle": "Dynamic Profiles",
+      "profilesDesc": "Create rich, interactive portfolios that showcase your projects, skills, and professional narrative with precision.",
+      "discoveryTitle": "Community Discovery",
+      "discoveryDesc": "Find and connect with industry leaders. Browse curated portfolios and build a network of high-caliber professionals.",
+      "endorsementsTitle": "Skill Endorsements",
+      "endorsementsDesc": "Gain credibility through peer validations. Highlight verified skills with specialized accent badges on your profile."
+    }
+  },
+  "comingSoon": {
+    "defaultDescription": "We're currently building this feature to provide you with the best professional experience. Stay tuned for updates!",
+    "goBack": "Go Back",
+    "pageNotFound": "Page Not Found"
   }
 }

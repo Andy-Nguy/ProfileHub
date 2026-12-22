@@ -1,24 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FloatingField } from '../shared/FloatingField';
-import { useDebounce } from '../../hooks/useDebounce';
+import {
+  OrganizationKind,
+  OrganizationOption,
+  useOrganizationSearch,
+} from '../../hooks/useOrganizationSearch';
 
-export interface AutocompleteEntity {
-  id?: string;
-  name: string;
-  subtitle?: string | null;
-  logoUrl?: string | null;
-}
+export type AutocompleteEntity = OrganizationOption;
 
 export interface OrganizationFieldProps {
   id: string;
   label: string;
-  entityTypeLabel: string; // e.g. "Company" or "Institution"
+  entityTypeLabel: string;
+  kind: OrganizationKind;
   value: string;
   selectedEntity: AutocompleteEntity | null;
   onSelectEntity: (entity: AutocompleteEntity) => void;
   onChangeText: (text: string) => void;
-  onSearch: (query: string) => Promise<AutocompleteEntity[]>;
   isCreatingNew: boolean;
   onToggleCreatingNew: (isCreating: boolean) => void;
   newLogoFile: File | null;
@@ -30,11 +29,11 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
   id,
   label,
   entityTypeLabel,
+  kind,
   value,
   selectedEntity,
   onSelectEntity,
   onChangeText,
-  onSearch,
   isCreatingNew,
   onToggleCreatingNew,
   newLogoFile,
@@ -43,59 +42,47 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
 }) => {
   const { t } = useTranslation('profile');
   const [showDropdown, setShowDropdown] = useState(false);
-  const [searchResults, setSearchResults] = useState<AutocompleteEntity[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [newLogoPreview, setNewLogoPreview] = useState<string | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
 
-  // Logo Preview handling
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (newLogoFile) {
       const objectUrl = URL.createObjectURL(newLogoFile);
       setNewLogoPreview(objectUrl);
       return () => URL.revokeObjectURL(objectUrl);
-    } else {
-      setNewLogoPreview(null);
     }
+    setNewLogoPreview(null);
   }, [newLogoFile]);
 
-  // Debounced search query using the shared useDebounce hook
-  const debouncedQuery = useDebounce(value, 300);
+  const trimmedValue = value.trim();
+  const shouldSearch =
+    showDropdown && trimmedValue.length > 0 && selectedEntity?.name !== trimmedValue;
 
-  useEffect(() => {
-    const trimmed = debouncedQuery.trim();
-    if (!showDropdown || !trimmed || selectedEntity?.name === trimmed) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
-    }
-
-    let isCancelled = false;
-    setIsSearching(true);
-
-    onSearch(trimmed)
-      .then((results) => {
-        if (!isCancelled) {
-          setSearchResults(results);
-        }
-      })
-      .catch((err) => {
-        console.error(`Failed to search ${entityTypeLabel.toLowerCase()}`, err);
-        if (!isCancelled) {
-          setSearchResults([]);
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsSearching(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [debouncedQuery, showDropdown, selectedEntity, onSearch, entityTypeLabel]);
+  const { results: searchResults, isSearching, error: searchError } = useOrganizationSearch(
+    kind,
+    shouldSearch ? trimmedValue : '',
+  );
 
   const activeLogo = selectedEntity?.logoUrl || newLogoPreview;
+
+  const handleBlur = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+    }
+    blurTimerRef.current = window.setTimeout(() => {
+      setShowDropdown(false);
+      blurTimerRef.current = null;
+    }, 200);
+  };
 
   return (
     <div className="relative">
@@ -117,14 +104,33 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
               setShowDropdown(true);
             }}
             onFocus={() => setShowDropdown(true)}
-            onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+            onBlur={handleBlur}
           />
 
-          {showDropdown && value.trim() && (
+          {showDropdown && trimmedValue && (
             <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-surface-container-highest border border-outline-variant rounded-lg shadow-lg max-h-60 overflow-y-auto">
               {isSearching ? (
                 <div className="p-3 text-sm text-on-surface-variant">
                   {t('dialogs.organization.searching')}
+                </div>
+              ) : searchError ? (
+                <div className="p-2">
+                  <div className="p-2 text-sm text-error">
+                    {t('dialogs.organization.searchError', {
+                      entity: entityTypeLabel.toLowerCase(),
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setShowDropdown(false);
+                      onToggleCreatingNew(true);
+                    }}
+                    className="w-full text-left p-2 text-sm text-primary font-medium hover:bg-primary/10 rounded mt-1"
+                  >
+                    {t('dialogs.organization.createItem', { name: value })}
+                  </button>
                 </div>
               ) : searchResults.length > 0 ? (
                 <>
@@ -133,7 +139,8 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
                       key={item.id || `${item.name}-${idx}`}
                       type="button"
                       className="w-full text-left p-3 hover:bg-surface-variant flex items-center gap-3 transition-colors border-b border-outline-variant/30 last:border-0"
-                      onClick={() => {
+                      onMouseDown={(e) => {
+                        e.preventDefault();
                         onSelectEntity(item);
                         setShowDropdown(false);
                       }}
@@ -194,7 +201,6 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
         </div>
       </div>
 
-      {/* New Entity Inline Creation Panel */}
       {isCreatingNew && !selectedEntity && (
         <div className="mt-3 p-4 bg-surface-container-low border border-outline-variant rounded-lg space-y-3">
           <div className="text-sm font-semibold text-on-surface">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -9,16 +9,28 @@ import { LottieLoader } from '../components/shared/LottieLoader';
 import { useMinimumLoading } from '../hooks/useMinimumLoading';
 import { useDebounce } from '../hooks/useDebounce';
 
+const DISCOVERY_PAGE_SIZE = 20;
+
 export const DiscoveryPage: React.FC = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search, 150);
-  const { t } = useTranslation('profile');
+  const { t } = useTranslation(['profile', 'common']);
 
-  const { data, isFetching, error } = useDiscoveryFeed(1, 20, debouncedSearch);
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
+  const { data, isFetching, error } = useDiscoveryFeed(page, DISCOVERY_PAGE_SIZE, debouncedSearch);
   const showLoading = useMinimumLoading(isFetching);
 
   const filtered = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const limit = data?.limit ?? DISCOVERY_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const hasPrev = page > 1;
+  const hasNext = page < totalPages;
 
   return (
     <>
@@ -35,10 +47,10 @@ export const DiscoveryPage: React.FC = () => {
             >
               <div>
                 <h1 className="font-headline-lg text-headline-lg text-on-background">
-                  {t('discovery.title')}
+                  {t('profile:discovery.title')}
                 </h1>
                 <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">
-                  {t('discovery.subtitle')}
+                  {t('profile:discovery.subtitle')}
                 </p>
               </div>
 
@@ -48,7 +60,7 @@ export const DiscoveryPage: React.FC = () => {
                 </span>
                 <input
                   type="text"
-                  placeholder={t('discovery.searchPlaceholder')}
+                  placeholder={t('profile:discovery.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full pl-12 pr-4 py-3 rounded-full border border-outline-variant bg-surface-container-lowest text-body-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
@@ -60,11 +72,11 @@ export const DiscoveryPage: React.FC = () => {
             {/* ── Profile Grid ────────────────── */}
             {showLoading ? (
               <div className="flex items-center justify-center py-24 min-h-[300px]">
-                <LottieLoader label={t('discovery.loading')} />
+                <LottieLoader label={t('profile:discovery.loading')} />
               </div>
             ) : error ? (
               <div className="text-center py-24 text-error">
-                <div className="text-xl">{t('discovery.errorLoading')}</div>
+                <div className="text-xl">{t('profile:discovery.errorLoading')}</div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -124,7 +136,7 @@ export const DiscoveryPage: React.FC = () => {
                         favorite
                       </span>
                       <span className="font-label-lg text-label-lg">
-                        {profile.likesCount} {t('discovery.endorsements')}
+                        {profile.likesCount} {t('profile:discovery.endorsements')}
                       </span>
                     </div>
                   </motion.div>
@@ -139,8 +151,35 @@ export const DiscoveryPage: React.FC = () => {
                   search_off
                 </span>
                 <p className="text-on-surface-variant font-headline-lg text-headline-lg">
-                  {t('discovery.noResults')}
+                  {t('profile:discovery.noResults')}
                 </p>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {!showLoading && !error && totalPages > 1 && (
+              <div className="mt-10 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  disabled={!hasPrev}
+                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                  className="px-5 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  {t('common:back')}
+                </button>
+                <span className="text-sm text-on-surface-variant font-medium">
+                  {t('profile:discovery.pageOf', { page, total: totalPages })}
+                </span>
+                <button
+                  type="button"
+                  disabled={!hasNext}
+                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  className="px-5 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  {t('common:next')}
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                </button>
               </div>
             )}
           </div>

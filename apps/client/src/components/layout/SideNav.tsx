@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { AppRoutes, DASHBOARD_NAV_ITEMS } from '../../consts/routes';
-import { profileAPI, ProfileResponse } from '../../services/profile.service';
+import { useMyProfile } from '../../hooks/useProfile';
 
 interface SideNavProps {
   user?: {
@@ -18,41 +18,9 @@ export const SideNav: React.FC<SideNavProps> = ({ user }) => {
   const { user: authUser, isAuthenticated } = useAuth();
   const location = useLocation();
   const { t } = useTranslation('common');
-  const [profile, setProfile] = useState<ProfileResponse | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!isAuthenticated) {
-      setProfile(null);
-      setProfileLoading(false);
-      return;
-    }
-
-    setProfileLoading(true);
-    profileAPI
-      .getMyProfile()
-      .then((data) => {
-        if (!cancelled) {
-          setProfile(data);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          console.error('Failed to load profile in SideNav:', err);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setProfileLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated]);
+  const { data: profile, isLoading: profileLoading } = useMyProfile({
+    enabled: isAuthenticated,
+  });
 
   const workspaceName = 'Hub Workspace';
   const resolvedHandle =

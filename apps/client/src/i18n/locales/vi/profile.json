@@ -40,7 +40,36 @@
     "experience": "Kinh nghiệm",
     "education": "Học vấn",
     "backToDiscovery": "Quay lại Khám phá",
-    "linkCopied": "Đã sao chép liên kết hồ sơ vào bộ nhớ tạm!"
+    "linkCopied": "Đã sao chép liên kết hồ sơ vào bộ nhớ tạm!",
+    "copyLinkFailed": "Không thể sao chép liên kết hồ sơ",
+    "present": "Hiện tại",
+    "inFieldOfStudy": "chuyên ngành {{field}}",
+    "editAbout": "Chỉnh sửa giới thiệu",
+    "errorTitle": "Không thể tải hồ sơ",
+    "errorMessage": "Đã xảy ra lỗi khi tải hồ sơ này. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "endorse": "Tín nhiệm",
+    "endorseComingSoon": "Tính năng tín nhiệm sắp ra mắt",
+    "message": "Nhắn tin",
+    "connectionsCount": "{{count}}+ kết nối",
+    "editPhotoAria": "Chỉnh sửa ảnh đại diện",
+    "editPhotoBadge": "SỬA",
+    "coverAlt": "Ảnh bìa"
+  },
+  "timeline": {
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn",
+    "empty": "Chưa thêm {{section}} nào",
+    "addItem": "+ Thêm {{section}}",
+    "editItemAria": "Chỉnh sửa {{title}}",
+    "addItemAria": "Thêm mục {{section}} mới"
+  },
+  "social": {
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "twitter": "Twitter",
+    "dribbble": "Dribbble",
+    "personal": "Trang web"
   },
   "footer": {
     "privacyPolicy": "Chính sách bảo mật",
@@ -70,11 +99,13 @@
     "loading": "Đang tải hồ sơ...",
     "errorLoading": "Lỗi khi tải hồ sơ",
     "endorsements": "tín nhiệm",
-    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn."
+    "noResults": "Không tìm thấy chuyên gia nào phù hợp với tìm kiếm của bạn.",
+    "pageOf": "Trang {{page}} / {{total}}"
   },
   "dialogs": {
     "organization": {
       "searching": "Đang tìm kiếm...",
+      "searchError": "Không thể tìm kiếm {{entity}}. Vui lòng thử lại.",
       "createItem": "+ Tạo mới \"{{name}}\"",
       "noResults": "Không tìm thấy {{entity}} nào có sẵn.",
       "createNewTitle": "Tạo mới {{entity}}",
@@ -86,7 +117,11 @@
       "displayName": "Tên hiển thị *",
       "headline": "Tiêu đề chuyên môn *",
       "location": "Địa điểm",
-      "bio": "Giới thiệu bản thân / Tiểu sử"
+      "bio": "Giới thiệu bản thân / Tiểu sử",
+      "errors": {
+        "displayNameRequired": "Vui lòng nhập tên hiển thị",
+        "headlineRequired": "Vui lòng nhập tiêu đề chuyên môn"
+      }
     },
     "about": {
       "title": "Chỉnh sửa Giới thiệu",
@@ -123,7 +158,14 @@
       "endDate": "Ngày kết thúc",
       "currentRole": "Tôi hiện đang làm việc tại đây",
       "description": "Mô tả công việc",
-      "confirmDelete": "Bạn có chắc chắn muốn xóa kinh nghiệm này không?"
+      "deleteTitle": "Xóa Kinh nghiệm",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa kinh nghiệm này không?",
+      "errors": {
+        "titleRequired": "Vui lòng nhập chức danh công việc",
+        "companyRequired": "Vui lòng nhập tên công ty",
+        "startDateRequired": "Vui lòng chọn ngày bắt đầu",
+        "invalidDateRange": "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu"
+      }
     },
     "education": {
       "addTitle": "Thêm Học vấn",
@@ -136,7 +178,13 @@
       "endDate": "Ngày kết thúc",
       "currentStudy": "Tôi hiện đang theo học tại đây",
       "description": "Mô tả / Hoạt động ngoại khóa",
-      "confirmDelete": "Bạn có chắc chắn muốn xóa thông tin học vấn này không?"
+      "deleteTitle": "Xóa Học vấn",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa thông tin học vấn này không?",
+      "errors": {
+        "institutionRequired": "Vui lòng nhập tên trường / cơ sở đào tạo",
+        "startDateRequired": "Vui lòng chọn ngày bắt đầu",
+        "invalidDateRange": "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu"
+      }
     },
     "avatar": {
       "ariaLabel": "Chỉnh sửa Ảnh đại diện",
