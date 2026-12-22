@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ICompany, IUploadInstitutionLogoResponse } from '@profilehub/types';
+import { notifyApiError } from '../services/api.service';
 import { companiesAPI } from '../services/companies.service';
 import { educationAPI } from '../services/education.service';
 import { useDebounce } from './useDebounce';
@@ -59,4 +61,29 @@ export function useOrganizationSearch(
     isSearching: searchQuery.isFetching,
     error: searchQuery.error,
   };
+}
+
+export interface NewCompanyPayload {
+  name: string;
+  domain?: string;
+  file?: File;
+}
+
+export function useOrganizationMutations() {
+  const createCompany = useMutation<ICompany, unknown, NewCompanyPayload>({
+    mutationFn: (data) => companiesAPI.createCompany(data),
+    onError: (err) => notifyApiError(err),
+  });
+
+  const uploadInstitutionLogo = useMutation<
+    IUploadInstitutionLogoResponse,
+    unknown,
+    { institutionName: string; file: File }
+  >({
+    mutationFn: ({ institutionName, file }) =>
+      educationAPI.uploadInstitutionLogo(institutionName, file),
+    onError: (err) => notifyApiError(err),
+  });
+
+  return { createCompany, uploadInstitutionLogo };
 }

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FloatingField } from '../shared/FloatingField';
-import { useDebounce } from '../../hooks/useDebounce';
 import {
   OrganizationKind,
   OrganizationOption,
@@ -13,14 +12,12 @@ export type AutocompleteEntity = OrganizationOption;
 export interface OrganizationFieldProps {
   id: string;
   label: string;
-  entityTypeLabel: string; // e.g. "Company" or "Institution"
-  kind?: OrganizationKind;
+  entityTypeLabel: string;
+  kind: OrganizationKind;
   value: string;
   selectedEntity: AutocompleteEntity | null;
   onSelectEntity: (entity: AutocompleteEntity) => void;
   onChangeText: (text: string) => void;
-  /** @deprecated Pass `kind` instead; kept until dialogs migrate in Task 13. */
-  onSearch?: (query: string) => Promise<AutocompleteEntity[]>;
   isCreatingNew: boolean;
   onToggleCreatingNew: (isCreating: boolean) => void;
   newLogoFile: File | null;
@@ -37,7 +34,6 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
   selectedEntity,
   onSelectEntity,
   onChangeText,
-  onSearch,
   isCreatingNew,
   onToggleCreatingNew,
   newLogoFile,
@@ -49,11 +45,6 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
   const [newLogoPreview, setNewLogoPreview] = useState<string | null>(null);
   const blurTimerRef = useRef<number | null>(null);
 
-  // Legacy onSearch fallback states until ExperienceDialog/EducationDialog pass `kind`
-  const [legacyResults, setLegacyResults] = useState<AutocompleteEntity[]>([]);
-  const [legacySearching, setLegacySearching] = useState(false);
-  const [legacyError, setLegacyError] = useState<unknown>(null);
-
   useEffect(() => {
     return () => {
       if (blurTimerRef.current !== null) {
@@ -63,7 +54,6 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
     };
   }, []);
 
-  // Logo Preview handling
   useEffect(() => {
     if (newLogoFile) {
       const objectUrl = URL.createObjectURL(newLogoFile);
@@ -74,55 +64,14 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
   }, [newLogoFile]);
 
   const trimmedValue = value.trim();
-  const shouldSearch = showDropdown && trimmedValue.length > 0 && selectedEntity?.name !== trimmedValue;
+  const shouldSearch =
+    showDropdown && trimmedValue.length > 0 && selectedEntity?.name !== trimmedValue;
 
-  const querySearch = useOrganizationSearch(kind ?? 'company', kind && shouldSearch ? trimmedValue : '');
+  const { results: searchResults, isSearching, error: searchError } = useOrganizationSearch(
+    kind,
+    shouldSearch ? trimmedValue : '',
+  );
 
-  const debouncedLegacyQuery = useDebounce(value, 300);
-
-  useEffect(() => {
-    if (kind || !onSearch) {
-      return;
-    }
-
-    const trimmed = debouncedLegacyQuery.trim();
-    if (!showDropdown || !trimmed || selectedEntity?.name === trimmed) {
-      setLegacyResults([]);
-      setLegacySearching(false);
-      setLegacyError(null);
-      return;
-    }
-
-    let isCancelled = false;
-    setLegacySearching(true);
-    setLegacyError(null);
-
-    onSearch(trimmed)
-      .then((results) => {
-        if (!isCancelled) {
-          setLegacyResults(results);
-        }
-      })
-      .catch((err) => {
-        if (!isCancelled) {
-          setLegacyResults([]);
-          setLegacyError(err);
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setLegacySearching(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [kind, onSearch, debouncedLegacyQuery, showDropdown, selectedEntity]);
-
-  const searchResults = kind ? querySearch.results : legacyResults;
-  const isSearching = kind ? querySearch.isSearching : legacySearching;
-  const searchError = kind ? querySearch.error : legacyError;
   const activeLogo = selectedEntity?.logoUrl || newLogoPreview;
 
   const handleBlur = () => {
@@ -252,7 +201,6 @@ export const OrganizationField: React.FC<OrganizationFieldProps> = ({
         </div>
       </div>
 
-      {/* New Entity Inline Creation Panel */}
       {isCreatingNew && !selectedEntity && (
         <div className="mt-3 p-4 bg-surface-container-low border border-outline-variant rounded-lg space-y-3">
           <div className="text-sm font-semibold text-on-surface">

@@ -40,7 +40,36 @@
     "experience": "Experience",
     "education": "Education",
     "backToDiscovery": "Back to Discovery",
-    "linkCopied": "Profile link copied to clipboard!"
+    "linkCopied": "Profile link copied to clipboard!",
+    "copyLinkFailed": "Failed to copy link to clipboard",
+    "present": "Present",
+    "inFieldOfStudy": "in {{field}}",
+    "editAbout": "Edit about",
+    "errorTitle": "Unable to load profile",
+    "errorMessage": "Something went wrong while loading this profile. Please try again.",
+    "retry": "Retry",
+    "endorse": "Endorse",
+    "endorseComingSoon": "Endorsements coming soon",
+    "message": "Message",
+    "connectionsCount": "{{count}}+ connections",
+    "editPhotoAria": "Edit profile photo",
+    "editPhotoBadge": "EDIT",
+    "coverAlt": "Cover"
+  },
+  "timeline": {
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "empty": "No {{section}} added yet",
+    "addItem": "+ Add {{section}}",
+    "editItemAria": "Edit {{title}}",
+    "addItemAria": "Add new {{section}} item"
+  },
+  "social": {
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "twitter": "Twitter",
+    "dribbble": "Dribbble",
+    "personal": "Website"
   },
   "footer": {
     "privacyPolicy": "Privacy Policy",
@@ -88,7 +117,11 @@
       "displayName": "Display Name *",
       "headline": "Headline *",
       "location": "Location",
-      "bio": "About Me / Bio"
+      "bio": "About Me / Bio",
+      "errors": {
+        "displayNameRequired": "Display name is required",
+        "headlineRequired": "Headline is required"
+      }
     },
     "about": {
       "title": "Edit About",
@@ -125,7 +158,14 @@
       "endDate": "End Date",
       "currentRole": "I currently work here",
       "description": "Description",
-      "confirmDelete": "Are you sure you want to delete this experience?"
+      "deleteTitle": "Delete Experience",
+      "confirmDelete": "Are you sure you want to delete this experience?",
+      "errors": {
+        "titleRequired": "Job title is required",
+        "companyRequired": "Company name is required",
+        "startDateRequired": "Start date is required",
+        "invalidDateRange": "End date must be on or after start date"
+      }
     },
     "education": {
       "addTitle": "Add Education",
@@ -138,7 +178,13 @@
       "endDate": "End Date",
       "currentStudy": "I am currently studying here",
       "description": "Description / Activities",
-      "confirmDelete": "Are you sure you want to delete this education?"
+      "deleteTitle": "Delete Education",
+      "confirmDelete": "Are you sure you want to delete this education?",
+      "errors": {
+        "institutionRequired": "School / institution name is required",
+        "startDateRequired": "Start date is required",
+        "invalidDateRange": "End date must be on or after start date"
+      }
     },
     "avatar": {
       "ariaLabel": "Edit Profile Photo",
