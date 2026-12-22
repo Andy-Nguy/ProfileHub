@@ -1,18 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   VisibilityTypeEnum,
-  ProfileResponse,
-  OnboardingStatusResponse,
+  IProfile,
+  IProfileResponse,
+  IOnboardingStatusResponse,
   IDiscoveryProfile,
-  DiscoveryFeedResponse,
-  SuccessResponse,
+  IPaginatedResponse,
+  ISuccessResponse,
   IEducation,
   IExperience,
   ISkill,
   ISocialLink,
 } from '@profilehub/types';
 
-export class ProfileResponseDto implements ProfileResponse {
+export class ProfileResponseDto implements IProfileResponse {
   @ApiProperty()
   id: string;
 
@@ -74,7 +75,9 @@ export class ProfileResponseDto implements ProfileResponse {
   socialLinks: ISocialLink[];
 }
 
-export class OnboardingProfileDto {
+export class OnboardingProfileDto
+  implements Pick<IProfile, 'id' | 'displayName' | 'headline' | 'avatarUrl' | 'visibility'>
+{
   @ApiProperty()
   id: string;
 
@@ -91,7 +94,7 @@ export class OnboardingProfileDto {
   visibility: VisibilityTypeEnum;
 }
 
-export class OnboardingStatusResponseDto implements OnboardingStatusResponse {
+export class OnboardingStatusResponseDto implements IOnboardingStatusResponse {
   @ApiProperty()
   needsOnboarding: boolean;
 
@@ -134,7 +137,7 @@ export class DiscoveryProfileDto implements IDiscoveryProfile {
   skills: { name: string }[];
 }
 
-export class DiscoveryFeedResponseDto implements DiscoveryFeedResponse {
+export class DiscoveryFeedResponseDto implements IPaginatedResponse<IDiscoveryProfile> {
   @ApiProperty({ type: [DiscoveryProfileDto] })
   items: DiscoveryProfileDto[];
 
@@ -148,7 +151,7 @@ export class DiscoveryFeedResponseDto implements DiscoveryFeedResponse {
   limit: number;
 }
 
-export class SuccessResponseDto implements SuccessResponse {
+export class SuccessResponseDto implements ISuccessResponse {
   @ApiProperty({ example: true })
   success: boolean;
 }

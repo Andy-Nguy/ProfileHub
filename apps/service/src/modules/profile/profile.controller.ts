@@ -13,6 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiRoutePrefixesEnum, ProfileApiRoutesEnum } from '@profilehub/types';
 import { ProfileService } from './profile.service';
 import {
   UpdateOnboardingDto,
@@ -31,12 +32,12 @@ import { CurrentUser, OptionalAuth, Public } from '../auth/decorators';
 
 @ApiTags('Profile')
 @ApiBearerAuth()
-@Controller('profiles')
+@Controller(ApiRoutePrefixesEnum.PROFILES)
 export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 
   // GET /profiles/mine → full profile of logged-in user
-  @Get('mine')
+  @Get(ProfileApiRoutesEnum.MINE)
   @ApiOperation({
     summary: "Get the authenticated user's own profile with all CV sections",
   })
@@ -53,7 +54,7 @@ export class ProfileController {
 
   // GET /profiles/discover → get discovery feed
   @Public()
-  @Get('discover')
+  @Get(ProfileApiRoutesEnum.DISCOVER)
   @ApiOperation({ summary: 'Get paginated discovery feed with optional search' })
   @ApiResponse({
     status: 200,
@@ -66,7 +67,7 @@ export class ProfileController {
 
   // GET /profiles/u/:username → get full profile by username
   @OptionalAuth()
-  @Get('u/:username')
+  @Get(ProfileApiRoutesEnum.BY_USERNAME)
   @ApiOperation({ summary: 'Get full public profile by username' })
   @ApiParam({ name: 'username', description: 'Username of the target user' })
   @ApiResponse({
@@ -83,7 +84,7 @@ export class ProfileController {
   }
 
   // PATCH /profiles/onboarding → complete first-time profile setup
-  @Patch('onboarding')
+  @Patch(ProfileApiRoutesEnum.ONBOARDING)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Complete onboarding profile setup for the authenticated user' })
   @ApiResponse({
@@ -100,7 +101,7 @@ export class ProfileController {
   }
 
   // GET /profiles/:id → get profile details by profile ID
-  @Get(':id')
+  @Get(ProfileApiRoutesEnum.BY_ID)
   @ApiOperation({ summary: 'Get profile details by profile UUID' })
   @ApiParam({ name: 'id', description: 'Profile UUID' })
   @ApiResponse({
@@ -118,7 +119,7 @@ export class ProfileController {
   }
 
   // PATCH /profiles/me → update basic profile
-  @Patch('me')
+  @Patch(ProfileApiRoutesEnum.ME)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update authenticated user basic profile information' })
   @ApiResponse({
@@ -136,7 +137,7 @@ export class ProfileController {
 
   // ── CV SECTION CRUD: SKILL ────────────────────────────────────────
 
-  @Post('me/skills')
+  @Post(ProfileApiRoutesEnum.SKILLS)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Add a new skill to authenticated user profile' })
   @ApiResponse({ status: 201, type: SuccessResponseDto, description: 'Skill added successfully' })
@@ -146,7 +147,7 @@ export class ProfileController {
     return this.profileService.createSkill(userId, dto);
   }
 
-  @Put('me/skills/:id')
+  @Put(ProfileApiRoutesEnum.SKILL_BY_ID)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update an existing skill by ID' })
   @ApiParam({ name: 'id', description: 'Skill UUID' })
@@ -161,7 +162,7 @@ export class ProfileController {
     return this.profileService.updateSkill(userId, id, dto);
   }
 
-  @Delete('me/skills/:id')
+  @Delete(ProfileApiRoutesEnum.SKILL_BY_ID)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a skill from authenticated user profile' })
   @ApiParam({ name: 'id', description: 'Skill UUID' })
@@ -174,7 +175,7 @@ export class ProfileController {
 
   // ── CV SECTION CRUD: EXPERIENCE ───────────────────────────────────
 
-  @Post('me/experiences')
+  @Post(ProfileApiRoutesEnum.EXPERIENCES)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Add a work experience to authenticated user profile' })
   @ApiResponse({
@@ -187,7 +188,7 @@ export class ProfileController {
     return this.profileService.createExperience(userId, dto);
   }
 
-  @Put('me/experiences/:id')
+  @Put(ProfileApiRoutesEnum.EXPERIENCE_BY_ID)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a work experience by ID' })
   @ApiParam({ name: 'id', description: 'Experience UUID' })
@@ -206,7 +207,7 @@ export class ProfileController {
     return this.profileService.updateExperience(userId, id, dto);
   }
 
-  @Delete('me/experiences/:id')
+  @Delete(ProfileApiRoutesEnum.EXPERIENCE_BY_ID)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a work experience from authenticated user profile' })
   @ApiParam({ name: 'id', description: 'Experience UUID' })
@@ -219,7 +220,7 @@ export class ProfileController {
 
   // ── CV SECTION CRUD: EDUCATION ────────────────────────────────────
 
-  @Post('me/educations')
+  @Post(ProfileApiRoutesEnum.EDUCATIONS)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Add an education entry to authenticated user profile' })
   @ApiResponse({
@@ -232,7 +233,7 @@ export class ProfileController {
     return this.profileService.createEducation(userId, dto);
   }
 
-  @Put('me/educations/:id')
+  @Put(ProfileApiRoutesEnum.EDUCATION_BY_ID)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update an education entry by ID' })
   @ApiParam({ name: 'id', description: 'Education UUID' })
@@ -251,7 +252,7 @@ export class ProfileController {
     return this.profileService.updateEducation(userId, id, dto);
   }
 
-  @Delete('me/educations/:id')
+  @Delete(ProfileApiRoutesEnum.EDUCATION_BY_ID)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete an education entry from authenticated user profile' })
   @ApiParam({ name: 'id', description: 'Education UUID' })
@@ -264,7 +265,7 @@ export class ProfileController {
 
   // ── CV SECTION CRUD: SOCIAL LINK ──────────────────────────────────
 
-  @Post('me/social-links')
+  @Post(ProfileApiRoutesEnum.SOCIAL_LINKS)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Add a social media link to authenticated user profile' })
   @ApiResponse({
@@ -278,7 +279,7 @@ export class ProfileController {
     return this.profileService.createSocialLink(userId, dto);
   }
 
-  @Put('me/social-links/:id')
+  @Put(ProfileApiRoutesEnum.SOCIAL_LINK_BY_ID)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a social media link by ID' })
   @ApiParam({ name: 'id', description: 'Social link UUID' })
@@ -297,7 +298,7 @@ export class ProfileController {
     return this.profileService.updateSocialLink(userId, id, dto);
   }
 
-  @Delete('me/social-links/:id')
+  @Delete(ProfileApiRoutesEnum.SOCIAL_LINK_BY_ID)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a social media link from authenticated user profile' })
   @ApiParam({ name: 'id', description: 'Social link UUID' })

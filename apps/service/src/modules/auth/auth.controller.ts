@@ -14,6 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 
+import { ApiRoutePrefixesEnum, AuthApiRoutesEnum } from '@profilehub/types';
 import { AuthService } from './auth.service';
 import {
   RegisterDto,
@@ -24,16 +25,15 @@ import {
   LoginResponseDto,
   RefreshResponseDto,
 } from './dto';
-import { Public } from './decorators/public.decorator';
+import { CurrentUser, Public } from './decorators';
 import {
   getRefreshCookieOptions,
   getRefreshCookieName,
   getClearRefreshCookieOptions,
 } from '../../shared/helpers';
-import { AuthUser } from '@profilehub/types';
 
 @ApiTags('Auth')
-@Controller('auth')
+@Controller(ApiRoutePrefixesEnum.AUTH)
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -43,20 +43,20 @@ export class AuthController {
   // ── REGISTER ────────────────────────────────────────────────────────
 
   @Public()
-  @Post('register')
+  @Post(AuthApiRoutesEnum.REGISTER)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 requests per minute
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Register a new user account' })
   @ApiResponse({ status: 201, description: 'Registration successful', type: MessageResponseDto })
   @ApiResponse({ status: 409, description: 'Email or username already taken' })
-  async register(@Body() dto: RegisterDto) {
+  async register(@Body() dto: RegisterDto): Promise<MessageResponseDto> {
     return this.authService.register(dto);
   }
 
   // ── VERIFY EMAIL ────────────────────────────────────────────────────
 
   @Public()
-  @Post('verify-email')
+  @Post(AuthApiRoutesEnum.VERIFY_EMAIL)
   @Throttle({ default: { limit: 10, ttl: 60000 } }) // 10 requests per minute
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify email with OTP code' })
@@ -66,14 +66,14 @@ export class AuthController {
     type: MessageResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
-  async verifyEmail(@Body() dto: VerifyEmailDto) {
+  async verifyEmail(@Body() dto: VerifyEmailDto): Promise<MessageResponseDto> {
     return this.authService.verifyEmail(dto);
   }
 
   // ── LOGIN ───────────────────────────────────────────────────────────
 
   @Public()
-  @Post('login')
+  @Post(AuthApiRoutesEnum.LOGIN)
   @Throttle({ default: { limit: 10, ttl: 60000 } }) // 10 requests per minute
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with email and password' })
@@ -83,7 +83,7 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<LoginResponseDto> {
     const result = await this.authService.login(dto, {
       userAgent: req.headers['user-agent'],
       ipAddress: req.ip ?? req.socket.remoteAddress,
@@ -104,7 +104,7 @@ export class AuthController {
   // ── REFRESH ─────────────────────────────────────────────────────────
 
   @Public()
-  @Post('refresh')
+  @Post(AuthApiRoutesEnum.REFRESH)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh access token using refresh token cookie' })
   @ApiResponse({
@@ -113,7 +113,10 @@ export class AuthController {
     type: RefreshResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Invalid or expired refresh token' })
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RefreshResponseDto> {
     const rawRefreshToken = req.cookies?.[getRefreshCookieName()];
 
     if (!rawRefreshToken) {
@@ -138,11 +141,14 @@ export class AuthController {
   // ── LOGOUT ──────────────────────────────────────────────────────────
 
   @Public()
-  @Post('logout')
+  @Post(AuthApiRoutesEnum.LOGOUT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Logout and revoke refresh token' })
   @ApiResponse({ status: 200, description: 'Logged out successfully', type: MessageResponseDto })
-  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<MessageResponseDto> {
     const rawRefreshToken = req.cookies?.[getRefreshCookieName()];
 
     const result = await this.authService.logout(rawRefreshToken);
@@ -156,7 +162,7 @@ export class AuthController {
 
   // ── GET ME ──────────────────────────────────────────────────────────
 
-  @Get('me')
+  @Get(AuthApiRoutesEnum.ME)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get current user session data',
@@ -171,8 +177,7 @@ export class AuthController {
     status: 401,
     description: 'Invalid or missing access token, or user is inactive/deleted',
   })
-  async getMe(@Req() req: Request): Promise<AuthMeResponseDto> {
-    const user = req.user as AuthUser;
-    return this.authService.getUserProfile(user.id);
+  async getMe(@CurrentUser('id') userId: string): Promise<AuthMeResponseDto> {
+    return this.authService.getUserProfile(userId);
   }
 }

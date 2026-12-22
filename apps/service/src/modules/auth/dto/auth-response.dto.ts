@@ -1,12 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ILoginResponse, IMessageResponse, IRefreshResponse } from '@profilehub/types';
 import { AuthMeUserDto } from './auth-me-response.dto';
 
-export class MessageResponseDto {
+export class MessageResponseDto implements IMessageResponse {
   @ApiProperty({ example: 'Operation completed successfully.' })
   message: string;
 }
 
-export class LoginResponseDto {
+export class LoginResponseDto implements ILoginResponse {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
   accessToken: string;
 
@@ -17,7 +18,7 @@ export class LoginResponseDto {
   needsOnboarding: boolean;
 }
 
-export class RefreshResponseDto {
+export class RefreshResponseDto implements IRefreshResponse {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
   accessToken: string;
 }

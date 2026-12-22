@@ -1,8 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IDiscoveryQuery } from '@profilehub/types';
+import { trimString } from '../../../shared/helpers';
 
-export class DiscoveryQueryDto {
+export class DiscoveryQueryDto implements IDiscoveryQuery {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -20,7 +22,7 @@ export class DiscoveryQueryDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Transform(trimString)
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   search?: string;
 }

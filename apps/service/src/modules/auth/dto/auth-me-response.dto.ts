@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IAuthMeProfile, IAuthMeResponse, IAuthMeUser } from '@profilehub/types';
 
-export class AuthMeProfileDto {
+export class AuthMeProfileDto implements IAuthMeProfile {
   @ApiProperty()
   id: string;
 
@@ -17,7 +18,7 @@ export class AuthMeProfileDto {
   visibility: string;
 }
 
-export class AuthMeUserDto {
+export class AuthMeUserDto implements IAuthMeUser {
   @ApiProperty()
   id: string;
 
@@ -34,7 +35,7 @@ export class AuthMeUserDto {
   profile?: AuthMeProfileDto | null;
 }
 
-export class AuthMeResponseDto {
+export class AuthMeResponseDto implements IAuthMeResponse {
   @ApiProperty()
   authenticated: boolean;
 
