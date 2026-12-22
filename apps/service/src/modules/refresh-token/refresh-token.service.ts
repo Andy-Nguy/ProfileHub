@@ -265,6 +265,7 @@ export class RefreshTokenService {
       case 'grace':
         return outcome.tokenPair;
       case 'user_inactive':
+        this.jwtSessionCache.invalidateByUserId(payload.sub);
         throw new UnauthorizedException('User account is inactive or not found');
       case 'not_found':
         throw new UnauthorizedException('Refresh token not found');

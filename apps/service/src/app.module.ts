@@ -60,6 +60,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard';
         username: config.get<string>('DB_USER', 'postgres'),
         password: config.get<string>('DB_PASS', 'postgres'),
         database: config.get<string>('DB_NAME', 'profilehub'),
+        ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
         retryAttempts: 5,
         retryDelay: 3000,
         extra: {
